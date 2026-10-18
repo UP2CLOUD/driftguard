@@ -24,7 +24,7 @@ resource "google_storage_bucket" "plans" {
   # Auto-delete plan files after 24 hours
   lifecycle_rule {
     condition { age = 1 }
-    action    { type = "Delete" }
+    action { type = "Delete" }
   }
 
   # Encryption with CMEK
@@ -47,7 +47,7 @@ resource "google_storage_bucket" "plans" {
 # ── Audit log archive (WORM — Retention Lock) ────────────────────────────────
 resource "google_storage_bucket" "audit_logs" {
   name          = "${var.project_id}-dg-audit-logs"
-  location      = var.multi_region  # "EU" or "US"
+  location      = var.multi_region # "EU" or "US"
   storage_class = "NEARLINE"
   force_destroy = false
 
@@ -55,8 +55,8 @@ resource "google_storage_bucket" "audit_logs" {
 
   # Object retention: 7 years for compliance (GDPR/NIS2)
   retention_policy {
-    retention_period = 220752000  # 7 years in seconds
-    is_locked        = true       # WORM: cannot be reduced
+    retention_period = 220752000 # 7 years in seconds
+    is_locked        = true      # WORM: cannot be reduced
   }
 
   encryption { default_kms_key_name = var.kms_key_id }
@@ -66,7 +66,10 @@ resource "google_storage_bucket" "audit_logs" {
   # Move to Coldline after 90 days
   lifecycle_rule {
     condition { age = 90 }
-    action    { type = "SetStorageClass"; storage_class = "COLDLINE" }
+    action {
+      type          = "SetStorageClass"
+      storage_class = "COLDLINE"
+    }
   }
 
   labels = var.labels
@@ -102,7 +105,7 @@ resource "google_storage_bucket" "pg_backups" {
   # Keep backups 30 days
   lifecycle_rule {
     condition { age = 30 }
-    action    { type = "Delete" }
+    action { type = "Delete" }
   }
 
   labels = var.labels
@@ -121,7 +124,7 @@ resource "google_storage_bucket" "velero" {
 
   lifecycle_rule {
     condition { age = 30 }
-    action    { type = "Delete" }
+    action { type = "Delete" }
   }
 
   labels = var.labels
@@ -159,17 +162,17 @@ resource "google_storage_bucket_iam_member" "postgres_backup_writer" {
 }
 
 # ── Outputs ──────────────────────────────────────────────────────────────────
-output "plans_bucket"      { value = google_storage_bucket.plans.name }
+output "plans_bucket" { value = google_storage_bucket.plans.name }
 output "audit_logs_bucket" { value = google_storage_bucket.audit_logs.name }
-output "models_bucket"     { value = google_storage_bucket.models.name }
+output "models_bucket" { value = google_storage_bucket.models.name }
 output "pg_backups_bucket" { value = google_storage_bucket.pg_backups.name }
-output "velero_bucket"     { value = google_storage_bucket.velero.name }
+output "velero_bucket" { value = google_storage_bucket.velero.name }
 
-variable "project_id"        {}
-variable "region"            { default = "europe-west1" }
-variable "multi_region"      { default = "EU" }
-variable "kms_key_id"        {}
-variable "api_sa_email"      {}
-variable "worker_sa_email"   {}
+variable "project_id" {}
+variable "region" { default = "europe-west1" }
+variable "multi_region" { default = "EU" }
+variable "kms_key_id" {}
+variable "api_sa_email" {}
+variable "worker_sa_email" {}
 variable "postgres_sa_email" {}
-variable "labels"            { default = {} }
+variable "labels" { default = {} }

@@ -1,5 +1,6 @@
 import json
 from typing import Annotated
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -10,8 +11,28 @@ class Settings(BaseSettings):
 
     environment: str = "dev"
     database_url: str = "postgresql+asyncpg://driftguard:driftguard@localhost:5432/driftguard"
+    db_pool_size: int = 10
     secret_key: str = "dev-only-change-me"
     debug_endpoint_token: str = ""  # prod-only: unlocks /debug/* with matching X-Debug-Token
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def _asyncpg_url(cls, v: str) -> str:
+        # Neon/Supabase hand out libpq URLs (postgresql://…?sslmode=require&channel_binding=require).
+        # SQLAlchemy forwards query params as asyncpg.connect() kwargs, and asyncpg
+        # rejects both sslmode and channel_binding with a TypeError at first connect.
+        scheme, sep, rest = v.partition("://")
+        if sep and scheme in {"postgres", "postgresql"}:
+            v = f"postgresql+asyncpg://{rest}"
+        parts = urlsplit(v)
+        if not parts.query:
+            return v
+        params = [
+            ("ssl" if key == "sslmode" else key, value)
+            for key, value in parse_qsl(parts.query, keep_blank_values=True)
+            if key != "channel_binding"
+        ]
+        return urlunsplit(parts._replace(query=urlencode(params)))
 
     # ── GitHub App ─────────────────────────────────────────────
     github_app_id: str = ""
@@ -73,6 +94,14 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     celery_result_backend: str = ""  # defaults to redis_url
     celery_enabled: bool = False  # set True only when a worker is deployed
+
+    # ── Cloud Tasks (async dispatch on scale-to-zero Cloud Run) ─
+    # All three set → webhook work is enqueued as an OIDC-signed task back to
+    # this service instead of a post-response BackgroundTask, which gets no CPU
+    # under Cloud Run request-based billing.
+    cloud_tasks_queue: str = ""  # projects/<p>/locations/<r>/queues/<q>
+    cloud_tasks_service_account: str = ""  # identity tasks are signed with; only accepted caller
+    api_public_url: str = ""  # this service's base URL: task target and OIDC audience
 
     # ── Object storage (R2 / S3-compat) ───────────────────────
     s3_endpoint: str = ""  # e.g. https://<id>.r2.cloudflarestorage.com

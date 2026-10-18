@@ -26,6 +26,7 @@ locals {
     "cloudresourcemanager.googleapis.com",
     "compute.googleapis.com",
     "storage.googleapis.com",
+    "cloudtasks.googleapis.com",
   ]
 
   secret_ids = [
@@ -54,6 +55,9 @@ locals {
     "roles/secretmanager.admin",
     "roles/iam.serviceAccountUser",
     "roles/storage.objectAdmin",
+    # resourcemanager.projects.get for envs/free's data.google_project (project
+    # number → deterministic Cloud Run URL). Read-only.
+    "roles/browser",
   ]
 
   cloud_run_sa = "${data.google_project.current.number}-compute@developer.gserviceaccount.com"
@@ -112,6 +116,25 @@ resource "google_artifact_registry_repository" "driftguard" {
   repository_id = "driftguard"
   format        = "DOCKER"
   description   = "Driftguard container images"
+
+  # Artifact Registry free tier is 0.5 GB per billing account; one image per
+  # deploy blows through it within a few pushes without pruning.
+  cleanup_policy_dry_run = false
+  cleanup_policies {
+    id     = "keep-recent"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 2
+    }
+  }
+  cleanup_policies {
+    id     = "delete-rest"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "86400s"
+    }
+  }
 
   depends_on = [google_project_service.apis]
 }
@@ -176,4 +199,57 @@ resource "google_secret_manager_secret_iam_member" "runtime_access" {
   secret_id = each.value.id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${local.cloud_run_sa}"
+}
+
+# ── Runtime identity + async dispatch (envs/free) ─────────────────────────────
+# Owned here, not in envs/*, so the CI deployer never needs IAM-admin or
+# Cloud Tasks-admin rights: it only deploys revisions that run as this SA.
+
+resource "google_service_account" "runtime" {
+  account_id   = "driftguard-runtime"
+  display_name = "Driftguard API runtime"
+  description  = "Cloud Run API + migrate job identity; signs Cloud Tasks OIDC tokens"
+}
+
+resource "google_secret_manager_secret_iam_member" "runtime_sa_access" {
+  for_each  = google_secret_manager_secret.secrets
+  secret_id = each.value.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.runtime.email}"
+}
+
+resource "google_cloud_tasks_queue" "analysis" {
+  name     = "driftguard-analysis"
+  location = var.region
+
+  rate_limits {
+    # Caps concurrent analyses → bounds Cloud Run instances, Neon connections
+    # and LLM spend no matter how many PRs land at once.
+    max_concurrent_dispatches = 2
+    max_dispatches_per_second = 1
+  }
+
+  retry_config {
+    max_attempts  = 3
+    min_backoff   = "30s"
+    max_backoff   = "300s"
+    max_doublings = 2
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_cloud_tasks_queue_iam_member" "runtime_enqueuer" {
+  name     = google_cloud_tasks_queue.analysis.name
+  location = google_cloud_tasks_queue.analysis.location
+  role     = "roles/cloudtasks.enqueuer"
+  member   = "serviceAccount:${google_service_account.runtime.email}"
+}
+
+# Creating a task with oidcToken.serviceAccountEmail = runtime SA requires
+# iam.serviceAccounts.actAs on that SA — granted to itself, nothing broader.
+resource "google_service_account_iam_member" "runtime_act_as_self" {
+  service_account_id = google_service_account.runtime.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.runtime.email}"
 }

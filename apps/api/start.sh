@@ -12,12 +12,17 @@ run_migrations() {
     return 1
 }
 
-i=1
-while [ $i -le 3 ]; do
-    run_migrations && break
-    echo "[warn] alembic attempt $i/3 failed"
-    i=$((i + 1))
-    [ $i -le 3 ] && sleep 5
-done
+# Scale-to-zero deploys (Cloud Run free tier) run migrations as a separate job:
+# doing it here adds DB wake-up + alembic import to every cold start, which
+# pushes the first webhook past GitHub's 10s delivery timeout.
+if [ "${RUN_MIGRATIONS_ON_START:-true}" = "true" ]; then
+    i=1
+    while [ $i -le 3 ]; do
+        run_migrations && break
+        echo "[warn] alembic attempt $i/3 failed"
+        i=$((i + 1))
+        [ $i -le 3 ] && sleep 5
+    done
+fi
 
 exec uvicorn driftguard.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75

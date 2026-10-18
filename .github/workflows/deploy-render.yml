@@ -11,12 +11,8 @@ name: deploy-render
 # After that, every push to main that touches apps/api/** triggers a deploy.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/api/**"
-      - "render.yaml"
-      - ".github/workflows/deploy-render.yml"
+  # Manual-only: the Render service was decommissioned (cost). The API deploys
+  # to Cloud Run free tier via deploy-api.yml.
   workflow_dispatch:
 
 permissions:

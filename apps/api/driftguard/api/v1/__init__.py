@@ -10,6 +10,7 @@ from driftguard.api.v1 import (
     health,
     incidents,
     ingest,
+    internal_tasks,
     memory,
     orgs,
     policies,
@@ -35,6 +36,8 @@ if settings.environment != "prod":
     router.include_router(health.debug_router, tags=["debug"])
 router.include_router(webhooks.router, prefix="/webhooks", tags=["webhooks"])
 router.include_router(stripe_webhooks.router, prefix="/webhooks", tags=["webhooks"])
+# Authenticated by the Cloud Tasks OIDC token, not an API key.
+router.include_router(internal_tasks.router, tags=["internal"])
 router.include_router(repos.router, prefix="/repos", tags=["repos"], dependencies=[Depends(verify_api_key)])
 router.include_router(analyses.router, prefix="/analyses", tags=["analyses"], dependencies=[Depends(verify_api_key)])
 router.include_router(orgs.router, prefix="/orgs", tags=["orgs"], dependencies=[Depends(verify_api_key)])

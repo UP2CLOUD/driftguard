@@ -1,26 +1,41 @@
 name: deploy-api
 
 on:
+  # Push deploys the free-tier env. Every job is gated on vars.GCP_PROJECT, so
+  # this is a silent no-op until GCP is configured (see DEPLOY.md).
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "infra/terraform/envs/free/**"
+      - "infra/terraform/modules/cloud-run/**"
+      - ".github/workflows/deploy-api.yml"
   workflow_dispatch:
     inputs:
       environment:
         description: "Target environment"
         required: true
-        default: "dev"
+        default: "free"
         type: choice
-        options: [dev, prod]
+        options: [free, dev, prod]
 
 permissions:
   contents: read
   id-token: write
 
+concurrency:
+  group: deploy-api-${{ inputs.environment || 'free' }}
+  cancel-in-progress: false
+
 env:
   GCP_PROJECT: ${{ vars.GCP_PROJECT }}
   REGION: ${{ vars.GCP_REGION }}
   AR_REPO: driftguard
+  TARGET_ENV: ${{ inputs.environment || 'free' }}
 
 jobs:
   ci:
+    if: vars.GCP_PROJECT != ''
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -66,6 +81,7 @@ jobs:
           soft_fail: false
 
   infra-check:
+    if: vars.GCP_PROJECT != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -76,7 +92,7 @@ jobs:
         working-directory: infra/terraform
         run: terraform fmt -check -recursive
       - name: Terraform validate
-        working-directory: infra/terraform/envs/dev
+        working-directory: infra/terraform/envs/${{ env.TARGET_ENV }}
         run: |
           terraform init -backend=false
           terraform validate
@@ -129,7 +145,7 @@ jobs:
         with:
           terraform_version: 1.9.8
       - name: Terraform apply
-        working-directory: infra/terraform/envs/${{ inputs.environment }}
+        working-directory: infra/terraform/envs/${{ env.TARGET_ENV }}
         env:
           TF_VAR_gcp_project: ${{ env.GCP_PROJECT }}
           TF_VAR_region: ${{ env.REGION }}
@@ -137,9 +153,15 @@ jobs:
         run: |
           terraform init \
             -backend-config="bucket=${{ env.GCP_PROJECT }}-tfstate" \
-            -backend-config="prefix=envs/${{ inputs.environment }}"
+            -backend-config="prefix=envs/${{ env.TARGET_ENV }}"
+          if [ "$TARGET_ENV" = "free" ]; then
+            # Schema first: the service runs with RUN_MIGRATIONS_ON_START=false,
+            # so new code must never go live ahead of its migrations.
+            terraform apply -auto-approve -target=google_cloud_run_v2_job.migrate
+            gcloud run jobs execute driftguard-migrate --region "$REGION" --wait
+          fi
           terraform apply -auto-approve
       - name: Smoke test
         run: |
-          URL=$(cd infra/terraform/envs/${{ inputs.environment }} && terraform output -raw api_url)
-          curl -fsS "$URL/api/v1/health"
+          URL=$(cd infra/terraform/envs/${{ env.TARGET_ENV }} && terraform output -raw api_url)
+          curl -fsS --retry 3 --retry-delay 5 "$URL/api/v1/health"

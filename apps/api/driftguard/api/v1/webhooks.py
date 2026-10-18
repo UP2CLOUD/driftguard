@@ -10,6 +10,7 @@ from driftguard.core.config import settings
 from driftguard.core.db import get_db
 from driftguard.core.logging import log
 from driftguard.core.ratelimit import WebhookRateLimit
+from driftguard.services import cloud_tasks
 from driftguard.services.onboarding import (
     remove_installation,
     remove_repositories,
@@ -18,6 +19,18 @@ from driftguard.services.onboarding import (
 from driftguard.workers.analyzer import enqueue_pr_analysis, enqueue_pr_merged
 
 router = APIRouter()
+
+
+async def _dispatch_pr(background: BackgroundTasks, kind: str, payload: dict) -> None:
+    if cloud_tasks.enabled():
+        try:
+            await cloud_tasks.enqueue("github-pr", {"kind": kind, "payload": payload})
+            return
+        except Exception as exc:  # noqa: BLE001
+            log.error("cloud_task_enqueue_failed", kind=kind, error=str(exc)[:200])
+    # Resolved at call time so tests can patch the module-level names.
+    handler = enqueue_pr_analysis if kind == "analysis" else enqueue_pr_merged
+    background.add_task(handler, payload)
 
 
 def _verify_signature(payload: bytes, signature: str | None) -> bool:
@@ -87,12 +100,12 @@ async def github_webhook(
     log.info("github_event", gh_event=x_github_event, action=action)
 
     if x_github_event == "pull_request" and action in {"opened", "synchronize", "reopened"}:
-        background.add_task(enqueue_pr_analysis, payload)
+        await _dispatch_pr(background, "analysis", payload)
         return {"received": True}
 
     if x_github_event == "pull_request" and action == "closed":
         if payload.get("pull_request", {}).get("merged"):
-            background.add_task(enqueue_pr_merged, payload)
+            await _dispatch_pr(background, "merged", payload)
         return {"received": True}
 
     if x_github_event == "installation":

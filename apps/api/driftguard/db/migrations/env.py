@@ -1,5 +1,4 @@
 import asyncio
-import os as _os
 from logging.config import fileConfig
 
 from alembic import context
@@ -11,11 +10,9 @@ from driftguard.db.models import Base
 
 config = context.config
 
-# Use DATABASE_URL env var if set (Render injects it); fall back to settings.
-_raw_url = _os.environ.get("DATABASE_URL") or _os.environ.get("database_url") or settings.database_url
-# Keep asyncpg driver — env.py uses async_engine_from_config; psycopg2 not installed
-_async_url = _raw_url.replace("postgresql://", "postgresql+asyncpg://", 1) if "asyncpg" not in _raw_url else _raw_url
-config.set_main_option("sqlalchemy.url", _async_url)
+# settings reads DATABASE_URL and normalizes it to an asyncpg URL (driver prefix,
+# sslmode→ssl). "%" is escaped because Alembic's config is ConfigParser-interpolated.
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

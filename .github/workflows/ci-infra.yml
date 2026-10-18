@@ -34,6 +34,12 @@ jobs:
           terraform init -backend=false
           terraform validate
 
+      - name: terraform validate (free)
+        working-directory: infra/terraform/envs/free
+        run: |
+          terraform init -backend=false
+          terraform validate
+
       - name: terraform validate (bootstrap)
         working-directory: infra/terraform/bootstrap
         run: |

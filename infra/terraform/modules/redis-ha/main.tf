@@ -12,8 +12,8 @@ resource "helm_release" "redis_ha" {
     architecture = "replication"
 
     auth = {
-      enabled    = true
-      existingSecret = "redis-auth"
+      enabled                   = true
+      existingSecret            = "redis-auth"
       existingSecretPasswordKey = "password"
     }
 
@@ -21,7 +21,7 @@ resource "helm_release" "redis_ha" {
       count = 1
       resources = {
         requests = { cpu = "250m", memory = "512Mi" }
-        limits   = { cpu = "1",    memory = "2Gi" }
+        limits   = { cpu = "1", memory = "2Gi" }
       }
       persistence = {
         enabled      = true
@@ -33,9 +33,9 @@ resource "helm_release" "redis_ha" {
           requiredDuringSchedulingIgnoredDuringExecution = {
             nodeSelectorTerms = [{
               matchExpressions = [{
-                key = "cloud.google.com/gke-nodepool"
+                key      = "cloud.google.com/gke-nodepool"
                 operator = "In"
-                values = ["infra"]
+                values   = ["infra"]
               }]
             }]
           }
@@ -47,7 +47,7 @@ resource "helm_release" "redis_ha" {
       replicaCount = 2
       resources = {
         requests = { cpu = "250m", memory = "512Mi" }
-        limits   = { cpu = "1",    memory = "2Gi" }
+        limits   = { cpu = "1", memory = "2Gi" }
       }
       persistence = {
         enabled = true
@@ -57,24 +57,24 @@ resource "helm_release" "redis_ha" {
     }
 
     sentinel = {
-      enabled      = true
-      masterSet    = "driftguard"
-      quorum       = 2
+      enabled   = true
+      masterSet = "driftguard"
+      quorum    = 2
       resources = {
-        requests = { cpu = "50m",  memory = "64Mi" }
+        requests = { cpu = "50m", memory = "64Mi" }
         limits   = { cpu = "200m", memory = "256Mi" }
       }
     }
 
     metrics = {
-      enabled              = true
+      enabled = true
       serviceMonitor = {
-        enabled = true
+        enabled   = true
         namespace = "driftguard-observability"
       }
     }
 
-    commonConfiguration = |
+    commonConfiguration = <<-EOT
       # Persistence
       appendonly yes
       appendfsync everysec
@@ -84,6 +84,7 @@ resource "helm_release" "redis_ha" {
       # Latency
       hz 20
       aof-use-rdb-preamble yes
+    EOT
   })]
 }
 

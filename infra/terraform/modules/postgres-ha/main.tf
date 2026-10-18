@@ -5,20 +5,20 @@
 
 terraform {
   required_providers {
-    kubernetes  = { source = "hashicorp/kubernetes", version = "~> 2.30" }
-    helm        = { source = "hashicorp/helm",       version = "~> 2.14" }
-    kubectl     = { source = "gavinbunney/kubectl",  version = "~> 1.14" }
-    random      = { source = "hashicorp/random",     version = "~> 3.6" }
+    kubernetes = { source = "hashicorp/kubernetes", version = "~> 2.30" }
+    helm       = { source = "hashicorp/helm", version = "~> 2.14" }
+    kubectl    = { source = "gavinbunney/kubectl", version = "~> 1.14" }
+    random     = { source = "hashicorp/random", version = "~> 3.6" }
   }
 }
 
 # ── CloudNativePG operator ────────────────────────────────────────────────
 resource "helm_release" "cnpg_operator" {
-  name       = "cnpg"
-  repository = "https://cloudnative-pg.github.io/charts"
-  chart      = "cloudnative-pg"
-  version    = "0.21.0"
-  namespace  = "cnpg-system"
+  name             = "cnpg"
+  repository       = "https://cloudnative-pg.github.io/charts"
+  chart            = "cloudnative-pg"
+  version          = "0.21.0"
+  namespace        = "cnpg-system"
   create_namespace = true
 
   set {
@@ -40,21 +40,21 @@ resource "kubectl_manifest" "postgres_cluster" {
       labels    = { "app.kubernetes.io/part-of" = "driftguard" }
     }
     spec = {
-      instances = var.instances  # 3 primary + 2 replicas
+      instances = var.instances # 3 primary + 2 replicas
 
       postgresql = {
         parameters = {
-          max_connections            = "200"
-          shared_buffers             = "2GB"
-          effective_cache_size       = "6GB"
-          work_mem                   = "64MB"
-          maintenance_work_mem       = "256MB"
-          wal_buffers                = "64MB"
-          default_statistics_target  = "100"
-          random_page_cost           = "1.1"
-          effective_io_concurrency   = "200"
+          max_connections           = "200"
+          shared_buffers            = "2GB"
+          effective_cache_size      = "6GB"
+          work_mem                  = "64MB"
+          maintenance_work_mem      = "256MB"
+          wal_buffers               = "64MB"
+          default_statistics_target = "100"
+          random_page_cost          = "1.1"
+          effective_io_concurrency  = "200"
           # pgvector
-          shared_preload_libraries   = "pg_stat_statements,vector"
+          shared_preload_libraries = "pg_stat_statements,vector"
           # Logging
           log_min_duration_statement = "1000"
           log_checkpoints            = "on"
@@ -73,7 +73,7 @@ resource "kubectl_manifest" "postgres_cluster" {
       superuserSecret = { name = "postgres-superuser" }
 
       storage = {
-        size         = var.storage_size  # 500Gi prod
+        size         = var.storage_size # 500Gi prod
         storageClass = "premium-rwo"    # SSD PVC
       }
 
@@ -103,7 +103,7 @@ resource "kubectl_manifest" "postgres_cluster" {
       }
 
       affinity = {
-        topologyKey = "kubernetes.io/hostname"
+        topologyKey           = "kubernetes.io/hostname"
         enablePodAntiAffinity = true
         nodeAffinity = {
           requiredDuringSchedulingIgnoredDuringExecution = {
@@ -128,7 +128,7 @@ resource "kubectl_manifest" "postgres_pdb" {
     kind       = "PodDisruptionBudget"
     metadata   = { name = "postgres-pdb", namespace = var.namespace }
     spec = {
-      minAvailable  = 2
+      minAvailable = 2
       selector = {
         matchLabels = {
           "postgresql" = "driftguard-postgres"
@@ -145,14 +145,14 @@ resource "kubectl_manifest" "scheduled_backup" {
     kind       = "ScheduledBackup"
     metadata   = { name = "postgres-daily-backup", namespace = var.namespace }
     spec = {
-      schedule          = "0 2 * * *"   # 2 AM UTC
+      schedule             = "0 2 * * *" # 2 AM UTC
       backupOwnerReference = "self"
-      cluster = { name = "driftguard-postgres" }
+      cluster              = { name = "driftguard-postgres" }
     }
   })
 }
 
-variable "namespace"    { default = "driftguard-data" }
-variable "instances"    { default = 3 }
+variable "namespace" { default = "driftguard-data" }
+variable "instances" { default = 3 }
 variable "storage_size" { default = "100Gi" }
 variable "backup_bucket" {}

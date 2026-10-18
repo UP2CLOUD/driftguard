@@ -21,3 +21,12 @@ output "secrets_to_populate" {
   description = "Set values with: gcloud secrets versions add <id> --data-file=-"
   value       = [for s in google_secret_manager_secret.secrets : s.secret_id]
 }
+
+output "runtime_sa" {
+  description = "Cloud Run runtime identity used by envs/free"
+  value       = google_service_account.runtime.email
+}
+
+output "tasks_queue" {
+  value = google_cloud_tasks_queue.analysis.id
+}

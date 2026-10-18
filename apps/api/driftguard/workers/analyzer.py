@@ -898,13 +898,14 @@ async def analyze_pr(*, installation_id: int, repo_full_name: str, pr_number: in
         analysis_id=analysis_id,
     )
 
-    # Fire-and-forget notification for high-risk analyses (risk >= 60).
-    # Only sends if the org has a contact_email configured; silently skips otherwise.
+    # High-risk notification (risk >= 60); skips silently without an org contact_email.
+    # Awaited, not create_task: a detached task dies with the Celery worker's
+    # asyncio.run loop, and on Cloud Run it gets no CPU once the request returns.
     if risk_score >= 60 and analysis_id:
         try:
             from driftguard.worker.tasks import _send_notification_async
 
-            asyncio.create_task(_send_notification_async(analysis_id, repo_full_name, pr_number))
+            await _send_notification_async(analysis_id, repo_full_name, pr_number)
         except Exception as _exc:
             log.debug("notification_dispatch_skipped", error=str(_exc))
 
@@ -915,18 +916,26 @@ async def analyze_pr(*, installation_id: int, repo_full_name: str, pr_number: in
                 (f for f in policy_findings if (f.extra or {}).get("rule_type") == "block"),
                 policy_findings[0],
             )
-            from driftguard.worker.tasks import send_policy_violation_notification
+            resource = block_finding.resource or "policy violation"
+            reason = block_finding.message[:200]
+            if settings.celery_enabled:
+                from driftguard.worker.tasks import send_policy_violation_notification
 
-            send_policy_violation_notification.apply_async(
-                kwargs={
-                    "analysis_id": analysis_id,
-                    "repo_full_name": repo_full_name,
-                    "pr_number": pr_number,
-                    "resource": block_finding.resource or "policy violation",
-                    "reason": block_finding.message[:200],
-                },
-                queue="notifications",
-            )
+                send_policy_violation_notification.apply_async(
+                    kwargs={
+                        "analysis_id": analysis_id,
+                        "repo_full_name": repo_full_name,
+                        "pr_number": pr_number,
+                        "resource": resource,
+                        "reason": reason,
+                    },
+                    queue="notifications",
+                )
+            else:
+                # No broker deployed: apply_async would block on Redis connection retries.
+                from driftguard.worker.tasks import _send_policy_violation_async
+
+                await _send_policy_violation_async(analysis_id, repo_full_name, pr_number, resource, reason)
         except Exception as _exc:
             log.debug("policy_violation_notification_skipped", error=str(_exc))
 

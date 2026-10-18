@@ -9,6 +9,8 @@ Creates:
 - Workload Identity Federation pool + provider tied to your GitHub repo
 - Secret Manager placeholder secrets (no values yet)
 - Cloud Run runtime SA granted `secretAccessor` on each secret
+- Runtime SA `driftguard-runtime` (secretAccessor, Cloud Tasks enqueuer, actAs self for OIDC)
+- Cloud Tasks queue `driftguard-analysis` used by `envs/free`
 
 State for this module is local. Keep `terraform.tfstate` out of git (already in `.gitignore`).
 

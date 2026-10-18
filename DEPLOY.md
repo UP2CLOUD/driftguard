@@ -1,5 +1,129 @@
 # DriftGuard API — Deploy Runbook
 
+## Free tier (default target) — idle cost ≈ €0
+
+```
+GitHub App ──webhook──▶ Cloud Run  driftguard-api   (min 0 / max 2, 1 vCPU, 1Gi, request-based billing)
+                          │ HMAC verify + delivery dedup (Postgres)
+                          │ enqueue (~100 ms) ──▶ Cloud Tasks  driftguard-analysis  (2 concurrent, 3 attempts)
+                          │                              │ OIDC-signed POST (runtime SA)
+                          ◀──────────────────────────────┘ /api/v1/internal/tasks/github-pr → analysis runs in-request
+                          ▼
+                     Neon Free (Postgres + pgvector, scale-to-zero)
+
+Vercel (web) ──▶ Cloud Run API            Cloud Run Job driftguard-migrate ── alembic upgrade head (per deploy)
+```
+
+Why this shape:
+- **No Redis/Celery.** Worker + broker were the always-on cost. `CELERY_ENABLED=false`; Redis-backed live events degrade to no-op.
+- **Cloud Tasks instead of `BackgroundTasks`.** With request-based billing, Cloud Run allocates CPU only during requests, so work scheduled after the webhook response starves. The task calls back into the same service, so the analysis runs inside a billed request and gets retries.
+- **Migrations in a Job, not at boot.** Keeps cold start short (GitHub drops webhook deliveries after 10 s).
+
+Free allowances this relies on (per billing account, monthly):
+
+| Service | Free | Pricing page |
+|---|---|---|
+| Cloud Run (request-based) | 180k vCPU-s, 360k GiB-s, 2M requests (Tier 1 regions pricing → `europe-west1`) | cloud.google.com/run/pricing |
+| Cloud Tasks | 1M billable operations | cloud.google.com/tasks/pricing |
+| Secret Manager | 6 active secret versions, 10k access ops | cloud.google.com/secret-manager/pricing |
+| Artifact Registry | 0.5 GB storage (cleanup policy keeps 2 images) | cloud.google.com/artifact-registry/pricing |
+| Neon Free | 100 CU-hours/project, 1 GB storage/project, scale-to-zero after 5 min, pgvector | neon.com/faqs/free-plan-limits-and-quotas |
+
+Free tier still requires a billing account linked to the project. Usage beyond it is billed — set a budget alert (step F1).
+
+### F1. Project + budget guard
+
+```bash
+export PROJECT_ID=driftguard-prod REGION=europe-west1
+export BILLING_ACCOUNT=$(gcloud billing accounts list --format="value(name.basename())" | head -1)
+gcloud projects create $PROJECT_ID --name="DriftGuard"
+gcloud billing projects link $PROJECT_ID --billing-account=$BILLING_ACCOUNT
+gcloud config set project $PROJECT_ID
+# Amount currency must match the billing account currency.
+gcloud billing budgets create --billing-account=$BILLING_ACCOUNT \
+  --display-name=driftguard-free-guard --budget-amount=1EUR \
+  --threshold-rule=percent=0.5 --threshold-rule=percent=1.0
+```
+
+### F2. Bootstrap (owner credentials, once)
+
+```bash
+cd infra/terraform/bootstrap
+terraform init
+terraform apply -var="gcp_project=$PROJECT_ID" -var="region=$REGION" -var="github_repo=UP2CLOUD/driftguard"
+```
+
+Creates tfstate bucket, Artifact Registry (with cleanup), deployer SA + WIF, secret placeholders,
+runtime SA `driftguard-runtime`, Cloud Tasks queue `driftguard-analysis` and the IAM between them.
+The CI deployer never gets IAM-admin or Cloud Tasks-admin rights.
+
+### F3. Neon
+
+Create a project (region close to `europe-west1`, e.g. AWS eu-central-1). Copy the **direct** connection
+string (host without `-pooler`): asyncpg prepared statements and PgBouncer transaction pooling don't mix,
+and 2 instances × `DB_POOL_SIZE=5` (+ overflow) stays well inside the direct connection limit.
+Paste the URL as Neon gives it — `sslmode`/`channel_binding` are normalized for asyncpg by the app.
+
+### F4. Secrets (exactly the free 6)
+
+```bash
+add() { printf '%s' "$2" | gcloud secrets versions add "$1" --data-file=-; }
+add driftguard-database-url       "$NEON_URL"
+add driftguard-secret-key         "$SECRET_KEY"        # SAME value as Vercel's SECRET_KEY (dashboard JWTs)
+add driftguard-gh-app-id          "$GITHUB_APP_ID"
+gcloud secrets versions add driftguard-gh-app-pk --data-file=./driftguard.private-key.pem
+add driftguard-gh-webhook-secret  "$GITHUB_WEBHOOK_SECRET"
+add driftguard-anthropic-key      "$ANTHROPIC_API_KEY" # or set extra_secret_env = {} in envs/free
+```
+
+Every secret referenced by `envs/free` must have a version, or the deploy fails.
+
+### F5. GitHub Actions variables
+
+```bash
+cd infra/terraform/bootstrap
+gh variable set GCP_PROJECT      -R UP2CLOUD/driftguard -b "$PROJECT_ID"
+gh variable set GCP_REGION       -R UP2CLOUD/driftguard -b "$REGION"
+gh variable set GCP_WIF_PROVIDER -R UP2CLOUD/driftguard -b "$(terraform output -raw wif_provider)"
+gh variable set GCP_DEPLOYER_SA  -R UP2CLOUD/driftguard -b "$(terraform output -raw deployer_sa)"
+```
+
+### F6. Deploy
+
+```bash
+gh workflow run deploy-api.yml -R UP2CLOUD/driftguard -f environment=free
+```
+
+After this, every push to `main` touching `apps/api/**` deploys automatically:
+CI → build/push → migrate job → Cloud Run revision → smoke test.
+Until `GCP_PROJECT` is set, the workflow skips silently.
+
+### F7. Re-point clients
+
+```bash
+cd infra/terraform/envs/free
+terraform init -backend-config="bucket=$PROJECT_ID-tfstate" -backend-config="prefix=envs/free"
+terraform output -raw api_url
+terraform output -raw github_webhook_url
+```
+
+- Vercel: `NEXT_PUBLIC_API_URL=<api_url>`, then redeploy (`NEXT_PUBLIC_*` is inlined at build).
+- GitHub App → Webhook URL: `<github_webhook_url>`.
+- Stripe → webhook endpoint `<api_url>/api/v1/webhooks/stripe` (add Stripe secrets via `extra_secret_env`).
+
+### Known trade-offs
+
+- Cold start on the first webhook after idle (~seconds). GitHub does not retry failed deliveries;
+  redeliver from the App's *Advanced* tab if one times out.
+- No WebSocket live event stream (needs Redis). Dashboard data still loads from Postgres.
+- `max_instances=2` + queue concurrency 2 cap throughput — raise only when usage justifies paying.
+
+---
+
+# Full stack (envs/dev, envs/prod)
+
+Always-on API + Celery worker + Redis. Not free (see Costs at the end).
+
 ## Prerequisites
 
 ```bash
@@ -223,7 +347,10 @@ curl -X POST https://driftguard-api-xxxx-ew.a.run.app/api/v1/webhooks/github \
 
 ---
 
-## Costs (estimate)
+## Costs (estimate) — full stack
+
+Free tier env (`envs/free`): ≈ €0 idle; see the allowance table at the top.
+
 
 | Resource | Monthly |
 |---|---|

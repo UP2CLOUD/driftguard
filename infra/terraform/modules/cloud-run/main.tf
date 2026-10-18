@@ -45,6 +45,16 @@ variable "container_port" {
   type    = number
   default = 8000
 }
+variable "service_account" {
+  type        = string
+  default     = null
+  description = "Runtime identity. null = default compute SA (project Editor — avoid outside dev)."
+}
+variable "timeout" {
+  type        = string
+  default     = "300s"
+  description = "Max request duration. Cloud Tasks-driven PR analyses run inside a request, so size for the slowest analysis."
+}
 
 resource "google_cloud_run_v2_service" "this" {
   name     = var.name
@@ -52,6 +62,9 @@ resource "google_cloud_run_v2_service" "this" {
   ingress  = "INGRESS_TRAFFIC_ALL"
 
   template {
+    service_account = var.service_account
+    timeout         = var.timeout
+
     scaling {
       min_instance_count = var.min_instances
       max_instance_count = var.max_instances
