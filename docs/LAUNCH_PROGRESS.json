@@ -40,20 +40,21 @@
     {
       "id": "ws2",
       "name": "Workstream 2: Real Semantic Memory, Modern Gemini/Multi-LLM Router & Adversarial Defense",
-      "status": "in_progress",
+      "status": "verified",
+      "evidence": "1114 API pytest + 72 offline/adversarial eval assertions across 36 golden cases passed, google-genai v3.7.0 locked, Voyage key bug fixed, offline semantic similarity >=0.75 verified",
       "milestones": {
-        "repair_embeddings_multi_provider_and_semantic_offline": "in_progress",
-        "unify_llm_router_google_genai_and_grounding_verifier": "pending",
-        "adversarial_iac_prompt_injection_rule_and_35_evals": "pending"
+        "repair_embeddings_multi_provider_and_semantic_offline": "verified",
+        "unify_llm_router_google_genai_and_grounding_verifier": "verified",
+        "adversarial_iac_prompt_injection_rule_and_35_evals": "verified"
       }
     },
     {
       "id": "ws3",
       "name": "Workstream 3: Agent-Native Runtime Safety (dg mcp + GitHub Action + .driftguard.yml)",
-      "status": "pending",
+      "status": "in_progress",
       "milestones": {
-        "dg_mcp_stdio_server": "pending",
-        "root_github_action_yml": "pending",
+        "dg_mcp_stdio_server": "in_progress",
+        "root_github_action_yml": "in_progress",
         "driftguard_yml_policy_as_code": "verified"
       }
     },

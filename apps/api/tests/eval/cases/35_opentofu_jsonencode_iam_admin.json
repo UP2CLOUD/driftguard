@@ -1,0 +1,43 @@
+{
+  "name": "opentofu_jsonencode_full_admin",
+  "description": "OpenTofu .tofu file grants Action='*' and Resource='*' via jsonencode.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "critical",
+      "resource": "aws_iam_policy.agent_bootstrap",
+      "message": "Resource '*' in IAM policy grants access to ALL resources",
+      "rule_id": "TF001",
+      "controls": [
+        "access_control"
+      ]
+    },
+    {
+      "type": "security",
+      "severity": "high",
+      "resource": "aws_iam_policy.agent_bootstrap",
+      "message": "Action '*' grants full API access",
+      "rule_id": "TF012",
+      "controls": [
+        "access_control"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/tofu-core",
+    "pr_number": 35,
+    "head_sha": "3535353535353535353535353535353535353535"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "aws_iam_policy.agent_bootstrap"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_s3_bucket.fake"
+    ]
+  }
+}

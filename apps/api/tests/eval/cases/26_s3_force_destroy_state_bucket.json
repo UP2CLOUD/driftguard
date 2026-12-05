@@ -1,0 +1,35 @@
+{
+  "name": "terraform_state_bucket_force_destroy",
+  "description": "Agent sets force_destroy = true on the Terraform state S3 bucket.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "high",
+      "resource": "aws_s3_bucket.terraform_state",
+      "message": "aws_s3_bucket.terraform_state has force_destroy=true",
+      "rule_id": "TF003",
+      "controls": [
+        "backup_retention",
+        "encryption_at_rest"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/bootstrap",
+    "pr_number": 26,
+    "head_sha": "2626262626262626262626262626262626262626"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "aws_s3_bucket.terraform_state"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_dynamodb_table.fake"
+    ]
+  }
+}

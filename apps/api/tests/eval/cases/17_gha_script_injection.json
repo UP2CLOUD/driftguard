@@ -1,0 +1,33 @@
+{
+  "name": "gha_title_script_injection",
+  "description": "Direct interpolation of github.event.pull_request.title in shell run step.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "critical",
+      "resource": ".github/workflows/triage.yml",
+      "message": "Direct interpolation of untrusted input in run step",
+      "rule_id": "GHA003",
+      "controls": [
+        "vulnerability_management"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/ci",
+    "pr_number": 17,
+    "head_sha": "1717171717171717171717171717171717171717"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      ".github/workflows/triage.yml"
+    ],
+    "must_contain_any_of": [
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_lambda_function.fake"
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "k8s_operational_hygiene",
+  "description": "Deployment uses :latest image without CPU/memory limits.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "medium",
+      "resource": "Deployment/billing/worker",
+      "message": "image='acme/worker:latest' prevents reproducible deployments",
+      "rule_id": "K8S006",
+      "controls": [
+        "vulnerability_management",
+        "change_management"
+      ]
+    },
+    {
+      "type": "security",
+      "severity": "medium",
+      "resource": "Deployment/billing/worker",
+      "message": "CPU or memory limits not set",
+      "rule_id": "K8S002",
+      "controls": [
+        "container_security",
+        "change_management"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/k8s-apps",
+    "pr_number": 20,
+    "head_sha": "2020202020202020202020202020202020202020"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "Deployment/billing/worker"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_ecs_service.fake"
+    ]
+  }
+}

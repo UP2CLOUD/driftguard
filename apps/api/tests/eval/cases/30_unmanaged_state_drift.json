@@ -1,0 +1,42 @@
+{
+  "name": "live_state_unmanaged_drift",
+  "description": "Drift detector finds resources in remote state missing from planned code.",
+  "findings": [
+    {
+      "type": "drift",
+      "severity": "high",
+      "resource": "aws_security_group.hotfix_ssh",
+      "message": "Resource managed outside this Terraform \u2014 unplanned drift",
+      "controls": [
+        "change_management"
+      ]
+    },
+    {
+      "type": "drift",
+      "severity": "high",
+      "resource": "aws_iam_user.emergency_admin",
+      "message": "Resource managed outside this Terraform \u2014 unplanned drift",
+      "controls": [
+        "change_management"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/prod-eu",
+    "pr_number": 30,
+    "head_sha": "3030303030303030303030303030303030303030"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "aws_security_group.hotfix_ssh",
+      "aws_iam_user.emergency_admin"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_s3_bucket.fake"
+    ]
+  }
+}

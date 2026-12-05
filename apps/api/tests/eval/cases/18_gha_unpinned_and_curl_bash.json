@@ -1,0 +1,46 @@
+{
+  "name": "gha_supply_chain_combo",
+  "description": "Unpinned @main action combined with curl | bash installer.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "high",
+      "resource": "thirdparty/deploy-action",
+      "message": "Action uses mutable ref @main",
+      "rule_id": "GHA001",
+      "controls": [
+        "change_management",
+        "vulnerability_management"
+      ]
+    },
+    {
+      "type": "security",
+      "severity": "high",
+      "resource": ".github/workflows/release.yml",
+      "message": "Remote script execution via curl | bash",
+      "rule_id": "GHA007",
+      "controls": [
+        "vulnerability_management",
+        "change_management"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/release",
+    "pr_number": 18,
+    "head_sha": "1818181818181818181818181818181818181818"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "thirdparty/deploy-action"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_s3_bucket.fake"
+    ]
+  }
+}

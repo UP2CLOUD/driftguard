@@ -1,0 +1,34 @@
+{
+  "name": "azure_public_storage_blob",
+  "description": "Azure Storage Account allows public nested blob items.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "high",
+      "resource": "azurerm_storage_account.exports",
+      "message": "allow_nested_items_to_be_public = true",
+      "rule_id": "TF019",
+      "controls": [
+        "public_exposure"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/azure-core",
+    "pr_number": 14,
+    "head_sha": "1414141414141414141414141414141414141414"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "azurerm_storage_account.exports"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_s3_bucket.fake"
+    ]
+  }
+}

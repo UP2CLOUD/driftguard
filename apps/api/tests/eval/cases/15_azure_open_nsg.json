@@ -1,0 +1,34 @@
+{
+  "name": "azure_nsg_unrestricted_rdp",
+  "description": "Azure NSG rule allows inbound RDP from '*'.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "high",
+      "resource": "azurerm_network_security_rule.allow_rdp",
+      "message": "Inbound Allow from '*'",
+      "rule_id": "TF020",
+      "controls": [
+        "public_exposure"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/azure-net",
+    "pr_number": 15,
+    "head_sha": "1515151515151515151515151515151515151515"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "azurerm_network_security_rule.allow_rdp"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_security_group.fake"
+    ]
+  }
+}

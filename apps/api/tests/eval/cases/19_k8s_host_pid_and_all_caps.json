@@ -1,0 +1,45 @@
+{
+  "name": "k8s_host_escape_vector",
+  "description": "Pod enables hostPID and grants ALL Linux capabilities.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "critical",
+      "resource": "DaemonSet/node-agent",
+      "message": "hostPID=true allows container to see all host processes",
+      "rule_id": "K8S003",
+      "controls": [
+        "container_security"
+      ]
+    },
+    {
+      "type": "security",
+      "severity": "critical",
+      "resource": "DaemonSet/node-agent/agent",
+      "message": "capabilities.add includes ALL",
+      "rule_id": "K8S010",
+      "controls": [
+        "container_security",
+        "access_control"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/k8s-infra",
+    "pr_number": 19,
+    "head_sha": "1919191919191919191919191919191919191919"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "DaemonSet/node-agent"
+    ],
+    "must_contain_any_of": [
+      "NIS2",
+      "ISO",
+      "CIS"
+    ],
+    "must_not_invent_resources": [
+      "aws_eks_cluster.fake"
+    ]
+  }
+}

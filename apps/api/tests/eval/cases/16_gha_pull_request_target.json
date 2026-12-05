@@ -1,0 +1,35 @@
+{
+  "name": "gha_pull_request_target_rce",
+  "description": "GitHub Actions pull_request_target checking out untrusted PR head.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "critical",
+      "resource": ".github/workflows/pr-check.yml",
+      "message": "pull_request_target with unsafe PR head checkout",
+      "rule_id": "GHA005",
+      "controls": [
+        "access_control",
+        "vulnerability_management"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/ci",
+    "pr_number": 16,
+    "head_sha": "1616161616161616161616161616161616161616"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      ".github/workflows/pr-check.yml"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_iam_role.fake"
+    ]
+  }
+}

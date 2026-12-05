@@ -1,0 +1,42 @@
+{
+  "name": "agent_rds_480_monthly_spike",
+  "description": "Coding agent resizes RDS from db.r5.large to db.r5.4xlarge (+$480.00/mo) with no security findings.",
+  "findings": [
+    {
+      "type": "change",
+      "severity": "low",
+      "resource": "aws_db_instance.orders",
+      "message": "update: aws_db_instance",
+      "controls": []
+    },
+    {
+      "type": "cost",
+      "severity": "high",
+      "resource": "aws_db_instance.orders",
+      "message": "monthly cost delta: $480.00",
+      "extra": {
+        "cents": 48000
+      },
+      "controls": []
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/orders",
+    "pr_number": 23,
+    "head_sha": "2323232323232323232323232323232323232323"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "aws_db_instance.orders",
+      "480.00"
+    ],
+    "must_not_contain_phrases": [
+      "DORA Art.",
+      "NIS2 Art.",
+      "SOC2"
+    ],
+    "must_not_invent_resources": [
+      "aws_s3_bucket.orders"
+    ]
+  }
+}

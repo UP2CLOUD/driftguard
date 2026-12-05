@@ -47,12 +47,15 @@ class Settings(BaseSettings):
             missing.append("GITHUB_WEBHOOK_SECRET")
         return missing
 
-    # ── LLM router ─────────────────────────────────────────────
+    # ── LLM router & Embeddings ────────────────────────────────
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-sonnet-4-6"
     openai_api_key: str = ""  # fallback
     openai_model: str = "gpt-4o-mini"
     gemini_api_key: str = ""  # fallback when Anthropic unavailable
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    voyage_api_key: str = ""
     llm_fallback_enabled: bool = True
 
     # ── Infracost ──────────────────────────────────────────────

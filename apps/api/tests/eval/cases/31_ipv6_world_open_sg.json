@@ -1,0 +1,34 @@
+{
+  "name": "ipv6_open_security_group",
+  "description": "Security group ingress open to ::/0 across all ports.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "high",
+      "resource": "aws_security_group.ingress_v6",
+      "message": "Ingress rule allows unrestricted traffic from IPv6 (::/0)",
+      "rule_id": "TF007",
+      "controls": [
+        "public_exposure"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/edge",
+    "pr_number": 31,
+    "head_sha": "3131313131313131313131313131313131313131"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "aws_security_group.ingress_v6"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_lb.fake"
+    ]
+  }
+}

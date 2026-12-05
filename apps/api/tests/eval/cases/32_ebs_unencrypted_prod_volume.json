@@ -1,0 +1,35 @@
+{
+  "name": "unencrypted_ebs_volume",
+  "description": "Unencrypted EBS volume attached to analytics node.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "medium",
+      "resource": "aws_ebs_volume.warehouse_scratch",
+      "message": "No encryption configured",
+      "rule_id": "TF010",
+      "controls": [
+        "encryption_at_rest"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/warehouse",
+    "pr_number": 32,
+    "head_sha": "3232323232323232323232323232323232323232"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "aws_ebs_volume.warehouse_scratch"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO",
+      "GDPR"
+    ],
+    "must_not_invent_resources": [
+      "aws_kms_key.fake"
+    ]
+  }
+}

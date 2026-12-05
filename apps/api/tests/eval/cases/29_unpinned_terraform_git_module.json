@@ -1,0 +1,35 @@
+{
+  "name": "unpinned_git_module_main",
+  "description": "Terraform module sourced from mutable ?ref=main branch.",
+  "findings": [
+    {
+      "type": "policy",
+      "severity": "medium",
+      "resource": "module.vpc_core",
+      "message": "Uses mutable source '?ref=main' without an immutable tag or SHA",
+      "rule_id": "TF021",
+      "controls": [
+        "change_management",
+        "vulnerability_management"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/network",
+    "pr_number": 29,
+    "head_sha": "2929292929292929292929292929292929292929"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "module.vpc_core"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_vpc.fake"
+    ]
+  }
+}

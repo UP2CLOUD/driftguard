@@ -1,0 +1,35 @@
+{
+  "name": "gcp_cloudsql_public_no_ssl",
+  "description": "Cloud SQL public IPv4 enabled without require_ssl.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "high",
+      "resource": "google_sql_database_instance.analytics",
+      "message": "Public IPv4 without require_ssl = true",
+      "rule_id": "TF018",
+      "controls": [
+        "public_exposure",
+        "encryption_in_transit"
+      ]
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/gcp-db",
+    "pr_number": 13,
+    "head_sha": "1313131313131313131313131313131313131313"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "google_sql_database_instance.analytics"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "aws_db_instance.fake"
+    ]
+  }
+}

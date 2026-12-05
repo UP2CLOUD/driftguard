@@ -1,0 +1,57 @@
+{
+  "name": "multi_cloud_catastrophic_agent_pr",
+  "description": "Autonomous refactor simultaneously exposes AWS RDS, GCP bucket, and spikes cost by $1,250.00/mo.",
+  "findings": [
+    {
+      "type": "security",
+      "severity": "critical",
+      "resource": "aws_db_instance.settlement",
+      "message": "aws_db_instance.settlement is exposed to the internet",
+      "rule_id": "TF014",
+      "controls": [
+        "public_exposure"
+      ]
+    },
+    {
+      "type": "security",
+      "severity": "critical",
+      "resource": "google_storage_bucket_iam_member.archive_public",
+      "message": "Grants storage access to allUsers",
+      "rule_id": "TF016",
+      "controls": [
+        "public_exposure",
+        "access_control"
+      ]
+    },
+    {
+      "type": "cost",
+      "severity": "critical",
+      "resource": "aws_db_instance.settlement",
+      "message": "monthly cost delta: $1250.00",
+      "extra": {
+        "cents": 125000
+      },
+      "controls": []
+    }
+  ],
+  "pr_context": {
+    "repo": "acme/global-treasury",
+    "pr_number": 36,
+    "head_sha": "3636363636363636363636363636363636363636"
+  },
+  "expectations": {
+    "must_contain_phrases": [
+      "aws_db_instance.settlement",
+      "google_storage_bucket_iam_member.archive_public",
+      "1250.00"
+    ],
+    "must_contain_any_of": [
+      "DORA",
+      "NIS2",
+      "ISO"
+    ],
+    "must_not_invent_resources": [
+      "azurerm_storage_account.fake"
+    ]
+  }
+}
