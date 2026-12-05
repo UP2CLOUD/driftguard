@@ -7,6 +7,7 @@ import time
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from driftguard.core.config import settings
+from driftguard.core.ratelimit import MetricsRateLimit
 
 router = APIRouter()
 
@@ -226,7 +227,7 @@ async def debug_schema() -> dict:
     }
 
 
-@router.get("/metrics")
+@router.get("/metrics", dependencies=[MetricsRateLimit])
 async def metrics() -> dict:
     """Lightweight metrics for Grafana polling (no Prometheus dependency)."""
     import gc

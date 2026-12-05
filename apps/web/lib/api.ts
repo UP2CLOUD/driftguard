@@ -1,4 +1,7 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const BASE =
+  (typeof window === "undefined" ? process.env.BACKEND_API_URL : undefined) ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:8000";
 const API_SECRET = process.env.INTERNAL_API_SECRET || process.env.SECRET_KEY || "dev-only-change-me";
 
 function requireSecret(): string {

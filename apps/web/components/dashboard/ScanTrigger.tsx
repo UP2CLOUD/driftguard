@@ -22,21 +22,21 @@ async function pollTask(
   onStatus: (msg: string) => void,
   router: ReturnType<typeof useRouter>,
   labels: Labels,
-): Promise<void> {
+): Promise<"done" | "error" | "idle"> {
   for (let attempt = 0; attempt < 36; attempt++) {
     await new Promise((r) => setTimeout(r, 5000));
     try {
-      const res = await fetch(`/api/scan/tasks/${taskId}`);
+      const res = await fetch(`/api/scan/tasks/${encodeURIComponent(taskId)}?installation_id=${encodeURIComponent(installationId)}`);
       if (!res.ok) continue;
       const data = await res.json();
       if (data.state === "completed" && data.analysis_id) {
         onStatus(labels.complete ?? "Scan complete — redirecting…");
         router.push(`/dashboard/${installationId}/analyses/${data.analysis_id}`);
-        return;
+        return "done";
       }
       if (data.state === "failed") {
         onStatus(labels.failedWorker ?? "Scan failed on worker");
-        return;
+        return "error";
       }
       if (data.state === "started") {
         onStatus(labels.scanning ?? "Scanning…");
@@ -47,6 +47,8 @@ async function pollTask(
   }
   // 3 minutes elapsed — send to analyses list
   router.push(`/dashboard/${installationId}/analyses`);
+  onStatus("");
+  return "idle";
 }
 
 export function ScanTrigger({
@@ -91,9 +93,7 @@ export function ScanTrigger({
       } else if (data.task_id) {
         setStatus("polling");
         setMsg(labels?.queuedWaiting ?? "Scan queued — waiting for worker…");
-        pollTask(data.task_id, installationId, setMsg, router, labels ?? {}).then(() => {
-          setStatus("done");
-        });
+        setStatus(await pollTask(data.task_id, installationId, setMsg, router, labels ?? {}));
       } else {
         setStatus("done");
         setMsg(labels?.complete ?? "Scan complete");
@@ -112,6 +112,7 @@ export function ScanTrigger({
       <input
         value={repo}
         onChange={(e) => setRepo(e.target.value)}
+        aria-label={labels?.placeholder ?? "owner/repository"}
         placeholder={labels?.placeholder ?? "owner/repository"}
         disabled={busy}
         className="w-full rounded border border-[color:var(--dg-border)] bg-[color:var(--dg-canvas)] px-3 py-2 font-mono text-[12px] text-[color:var(--dg-fg)] placeholder-[color:var(--dg-fg-subtle)] focus:border-[color:var(--dg-electric)] focus:outline-none transition disabled:opacity-50"
@@ -120,6 +121,7 @@ export function ScanTrigger({
         <input
           value={ref}
           onChange={(e) => setRef(e.target.value)}
+          aria-label={labels?.branchPlaceholder ?? "default branch"}
           placeholder={labels?.branchPlaceholder ?? "default branch"}
           disabled={busy}
           className="w-28 rounded border border-[color:var(--dg-border)] bg-[color:var(--dg-canvas)] px-3 py-2 font-mono text-[12px] text-[color:var(--dg-fg)] placeholder-[color:var(--dg-fg-subtle)] focus:border-[color:var(--dg-electric)] focus:outline-none transition disabled:opacity-50"
@@ -137,7 +139,7 @@ export function ScanTrigger({
         </button>
       </div>
       {msg && status !== "quota" && (
-        <p className={`font-mono text-[11px] flex items-center gap-1.5 ${status === "error" ? "text-blocked" : status === "polling" ? "text-[color:var(--dg-electric-bright)]" : "text-allowed"}`}>
+        <p role={status === "error" ? "alert" : "status"} className={`font-mono text-[11px] flex items-center gap-1.5 ${status === "error" ? "text-blocked" : status === "polling" ? "text-[color:var(--dg-electric-bright)]" : "text-allowed"}`}>
           {status === "polling" && (
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--dg-electric-bright)] animate-pulse" />
           )}

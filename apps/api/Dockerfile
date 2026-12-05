@@ -5,17 +5,22 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_SYSTEM_PYTHON=1
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+# Pin the build tool and install its official wheel without requiring GHCR access.
+RUN pip install --no-cache-dir uv==0.13.6
 
 WORKDIR /app
-COPY pyproject.toml ./
+COPY pyproject.toml uv.lock ./
 COPY alembic.ini ./
 COPY driftguard ./driftguard
-# Install into a virtualenv so we can copy it cleanly
-RUN uv pip install --system .
+# Install the existing locked dependencies into the system prefix copied below.
+RUN uv export --frozen --no-dev --no-emit-project -o /tmp/requirements.txt \
+    && uv pip install --system --no-deps -r /tmp/requirements.txt \
+    && uv pip install --system --no-deps .
 
 # ── Stage 2: Runtime tools ─────────────────────────────────────────────────
 FROM python:3.12-slim AS runtime
+
+ARG TARGETARCH
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
@@ -27,20 +32,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && groupadd --gid 1000 appuser \
     && useradd --uid 1000 --gid 1000 --no-create-home appuser
 
-# Copy uv (needed for optional package installs at runtime)
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
-
 # Terraform
 ARG TF_VERSION=1.9.8
-RUN curl -fsSL "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip" -o /tmp/tf.zip \
+RUN curl -fsSL "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TARGETARCH}.zip" -o /tmp/tf.zip \
     && unzip -d /usr/local/bin /tmp/tf.zip \
     && rm /tmp/tf.zip \
     && terraform version
 
 # Infracost
-RUN curl -fsSL https://github.com/infracost/infracost/releases/latest/download/infracost-linux-amd64.tar.gz \
+RUN curl -fsSL "https://github.com/infracost/infracost/releases/latest/download/infracost-linux-${TARGETARCH}.tar.gz" \
     | tar xz -C /tmp \
-    && mv /tmp/infracost-linux-amd64 /usr/local/bin/infracost \
+    && mv "/tmp/infracost-linux-${TARGETARCH}" /usr/local/bin/infracost \
     && infracost --version
 
 # Copy installed Python packages from builder

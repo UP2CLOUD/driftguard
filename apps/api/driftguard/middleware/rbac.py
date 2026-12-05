@@ -31,7 +31,7 @@ import hashlib
 import logging
 import secrets
 from dataclasses import dataclass
-from datetime import UTC
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated
 
@@ -131,10 +131,15 @@ async def _resolve_api_token(raw_token: str, db: AsyncSession) -> Principal | No
     if token_row is None:
         return None
 
-    # Update last_used_at in background (fire-and-forget)
-    from datetime import datetime
+    now = datetime.now(UTC)
+    if token_row.expires_at is not None:
+        expiry = token_row.expires_at
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=UTC)
+        if expiry <= now:
+            return None
 
-    token_row.last_used_at = datetime.now(UTC)
+    token_row.last_used_at = now
     # Note: caller commits
 
     return Principal(

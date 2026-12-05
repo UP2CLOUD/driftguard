@@ -52,7 +52,7 @@ export function RescanButton({
     for (let i = 0; i < 36; i++) {
       await new Promise((r) => setTimeout(r, 5000));
       try {
-        const res = await fetch(`/api/scan/tasks/${taskId}`, {
+        const res = await fetch(`/api/scan/tasks/${encodeURIComponent(taskId)}?installation_id=${encodeURIComponent(installationId)}`, {
           signal: AbortSignal.timeout(8000),
         });
         if (!res.ok) continue;

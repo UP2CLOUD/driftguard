@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 from fastapi.testclient import TestClient
 
 from driftguard.core.db import get_db
-from driftguard.db.models import Analysis, Finding, PullRequest, Repository
+from driftguard.db.models import Analysis, Finding, Organization, PullRequest, Repository
 from driftguard.main import app
 
 AUTH = {"Authorization": "Bearer dev-only-change-me"}
@@ -261,5 +261,32 @@ class TestGetAnalysis:
             data = r.json()
             assert data["critical"] == 2
             assert data["high"] == 1
+        finally:
+            _cleanup()
+
+
+class TestAnalysisInstallationScope:
+    def test_owned_analysis_returns_200(self):
+        self._check(999, 200)
+
+    def test_foreign_analysis_returns_404(self):
+        self._check(123, 404)
+
+    def test_missing_owner_returns_404(self):
+        self._check(None, 404)
+
+    def _check(self, installation_id, expected):
+        org = Organization(id="org-1", github_installation_id=installation_id) if installation_id else None
+        db = AsyncMock()
+        db.get = AsyncMock(side_effect=[_analysis(), _pr(), _repo(), org])
+        db.execute = AsyncMock(
+            return_value=MagicMock(scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[]))))
+        )
+        _override(db)
+        try:
+            response = TestClient(app).get("/api/v1/analyses/ana-1?installation_id=999", headers=AUTH)
+            assert response.status_code == expected
+            if expected == 404:
+                db.execute.assert_not_awaited()
         finally:
             _cleanup()

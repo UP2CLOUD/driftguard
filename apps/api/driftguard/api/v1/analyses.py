@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from driftguard.api.deps import require_internal_auth
 from driftguard.core.db import get_db
-from driftguard.db.models import Analysis, Finding, PullRequest, Repository
+from driftguard.db.models import Analysis, Finding, Organization, PullRequest, Repository
 
 router = APIRouter()
 
@@ -51,6 +51,7 @@ async def list_analyses(
 @router.get("/{analysis_id}")
 async def get_analysis(
     analysis_id: str,
+    installation_id: int | None = Query(None),
     db: AsyncSession = Depends(get_db),
     _auth: str = Depends(require_internal_auth),
 ) -> dict:
@@ -60,6 +61,11 @@ async def get_analysis(
 
     pr = await db.get(PullRequest, a.pr_id) if a.pr_id else None
     repo = await db.get(Repository, pr.repo_id) if pr else None
+
+    if installation_id is not None:
+        org = await db.get(Organization, repo.org_id) if repo else None
+        if not org or org.github_installation_id != installation_id:
+            raise HTTPException(404, "analysis not found")
 
     findings_rows = (await db.execute(select(Finding).where(Finding.analysis_id == analysis_id))).scalars().all()
 

@@ -7,6 +7,7 @@ const __impeccableLiveDev =
   process.env.NODE_ENV === "development" ? " http://localhost:8400" : "";
 
 const nextConfig = {
+  output: "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
 
@@ -36,11 +37,11 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://eu.i.posthog.com${__impeccableLiveDev}`,
+              `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://eu.i.posthog.com https://www.googletagmanager.com${__impeccableLiveDev}`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: https: blob:",
-              `connect-src 'self' https://eu.i.posthog.com https://api.resend.com https://*.stripe.com wss:${__impeccableLiveDev}`,
+              `connect-src 'self' https://eu.i.posthog.com https://api.resend.com https://*.stripe.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com wss:${__impeccableLiveDev}`,
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",

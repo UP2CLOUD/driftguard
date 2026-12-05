@@ -26,6 +26,7 @@ Manual setup path validated in `README.md`:
 
 ```bash
 cp .env.example .env
+cp apps/web/.env.example apps/web/.env.local
 docker compose up -d
 ```
 
@@ -37,6 +38,7 @@ From the repo `Makefile`:
 make api-install
 make api-dev
 make api-test
+make api-eval
 make web-install
 make web-dev
 make web-build
@@ -59,6 +61,7 @@ cd apps/api
 uv sync
 uv run uvicorn driftguard.main:app --reload
 uv run pytest tests/ -q --ignore=tests/eval
+DRIFTGUARD_RUN_EVAL=1 uv run pytest tests/eval -v
 uv run ruff check .
 uv run ruff format .
 uv run alembic upgrade head
@@ -68,6 +71,8 @@ cd apps/web
 pnpm install
 pnpm dev
 pnpm build
+pnpm lint
+pnpm format
 pnpm validate-i18n
 npx tsc --noEmit
 ```
@@ -81,7 +86,7 @@ Validated entrypoints:
 cd infra/terraform/bootstrap && terraform init && terraform apply
 ```
 
-Production deployment details are documented in `DEPLOY.md`.
+Production deployment details are documented in `docs/DEPLOY.md` (the path referenced by `bootstrap.sh`).
 
 ## TODO
 

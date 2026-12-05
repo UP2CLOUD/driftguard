@@ -236,7 +236,7 @@ async def _send_notification_async(analysis_id: str, repo_full_name: str, pr_num
         )
 
 
-@celery_app.task(name="run_manual_scan", bind=True, max_retries=2, default_retry_delay=30)
+@celery_app.task(name="run_manual_scan", queue="analysis", bind=True, max_retries=2, default_retry_delay=30)
 def run_manual_scan(
     self,
     *,

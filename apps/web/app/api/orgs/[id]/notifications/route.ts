@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkOrganizationAccess } from "@/lib/auth-utils";
 import { auth } from "@/auth";
 import { beProxy } from "@/lib/backend";
 
@@ -10,10 +11,13 @@ export async function PATCH(
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
+  if (!await checkOrganizationAccess(id)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   let body: unknown;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid request body" }, { status: 400 }); }
 
-  const { body: data, status } = await beProxy(`/api/v1/orgs/${id}/notifications`, {
+  const { body: data, status } = await beProxy(`/api/v1/orgs/${encodeURIComponent(id)}/notifications`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

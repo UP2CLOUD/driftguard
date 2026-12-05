@@ -1,3 +1,4 @@
+import { checkInstallationAccess } from "@/lib/auth-utils";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -10,8 +11,8 @@ import { RescanButton } from "./RescanButton";
 import { ShareButton } from "./ShareButton";
 import { FindingsListClient, type FindingRow } from "./FindingsListClient";
 
-async function fetchAnalysis(id: string) {
-  return beGet<any>(`/api/v1/analyses/${id}`, { revalidate: 0, timeout: 15000 });
+async function fetchAnalysis(id: string, installationId: string) {
+  return beGet<any>(`/api/v1/analyses/${encodeURIComponent(id)}?installation_id=${encodeURIComponent(installationId)}`, { revalidate: 0, timeout: 15000 });
 }
 
 const SEV_STYLE: Record<string, string> = {
@@ -78,7 +79,8 @@ export default async function AnalysisPage({
   const { sev } = await searchParams;
   const initialSev: SevBucket | null =
     sev && SEV_BUCKETS.includes(sev as SevBucket) ? (sev as SevBucket) : null;
-  const data = await fetchAnalysis(analysisId);
+  const { authorized } = await checkInstallationAccess(installationId);
+  const data = authorized ? await fetchAnalysis(analysisId, installationId) : null;
 
   if (!data) {
     return (

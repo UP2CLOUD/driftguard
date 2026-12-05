@@ -33,7 +33,7 @@ export async function GET(
 
   const { id } = await params;
 
-  const res = await fetch(`${BACKEND_URL}/api/v1/analyses/${id}`, {
+  const res = await fetch(`${BACKEND_URL}/api/v1/analyses/${encodeURIComponent(id)}?installation_id=${encodeURIComponent(installationId)}`, {
     headers: authHeaders(),
     signal: AbortSignal.timeout(15000),
   }).catch(() => null);

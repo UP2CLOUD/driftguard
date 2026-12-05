@@ -36,6 +36,9 @@ jobs:
         run: pnpm lint
 
       - working-directory: apps/web
+        run: node --test scripts/test-*.mjs
+
+      - working-directory: apps/web
         run: pnpm validate-i18n
 
       - working-directory: apps/web

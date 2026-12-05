@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const api = process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   try {
     const r = await fetch(`${api}/api/v1/health`, {
       signal: AbortSignal.timeout(10000),

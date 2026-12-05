@@ -1,7 +1,8 @@
-"""Simple in-process rate limiter using token bucket per IP.
+"""Sliding-window per-IP rate-limit dependency shim.
 
-No Redis dependency for MVP — resets on restart.
-Replace with redis-py based limiter before multi-instance prod.
+Shares canonical client IP resolution with `driftguard.core.ratelimit` while
+preserving per-minute + per-hour sliding window semantics for heavy endpoints
+such as `/api/v1/scans/upload` and `/api/v1/ingest`.
 """
 
 from __future__ import annotations
@@ -12,26 +13,15 @@ from threading import Lock
 
 from fastapi import HTTPException, Request
 
+from driftguard.core.ratelimit import extract_client_ip as _ip
+
 # {ip: [timestamps]}
 _buckets: dict[str, list[float]] = defaultdict(list)
 _lock = Lock()
 
 
-def _ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
-
-
 def rate_limit(*, per_minute: int = 60, per_hour: int = 600):
-    """FastAPI dependency factory.
-
-    Usage:
-        @router.post("/heavy")
-        async def endpoint(request: Request, _=Depends(rate_limit(per_minute=10))):
-            ...
-    """
+    """FastAPI dependency callable enforcing per-minute and per-hour ceilings."""
 
     async def _check(request: Request) -> None:
         ip = _ip(request)
@@ -39,7 +29,6 @@ def rate_limit(*, per_minute: int = 60, per_hour: int = 600):
 
         with _lock:
             timestamps = _buckets[ip]
-            # Prune old
             timestamps[:] = [t for t in timestamps if now - t < 3600]
 
             per_min_count = sum(1 for t in timestamps if now - t < 60)

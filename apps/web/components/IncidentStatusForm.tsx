@@ -6,11 +6,13 @@ import { useT } from "@/components/I18nProvider";
 
 export function IncidentStatusForm({
   incidentId,
+  installationId,
   currentStatus,
   currentRootCause,
   currentSuggestedFix,
 }: {
   incidentId: string;
+  installationId: string;
   currentStatus: string;
   currentRootCause: string;
   currentSuggestedFix: string;
@@ -36,7 +38,7 @@ export function IncidentStatusForm({
     setError("");
     setSaved(false);
     try {
-      const res = await fetch(`/api/incidents/${incidentId}`, {
+      const res = await fetch(`/api/incidents/${incidentId}?installation_id=${encodeURIComponent(installationId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

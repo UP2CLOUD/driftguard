@@ -112,6 +112,25 @@ class TestResolveApiToken:
         assert "read" in result.scopes
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("days,naive,allowed", [(-1, False, False), (-1, True, False), (1, False, True)])
+    async def test_expiry_enforced(self, days, naive, allowed):
+        from datetime import UTC, datetime, timedelta
+
+        from driftguard.db.models import APIToken
+
+        expiry = datetime.now(UTC) + timedelta(days=days)
+        token_row = APIToken(
+            id="expiry",
+            org_id="org-1",
+            role="org:member",
+            expires_at=expiry.replace(tzinfo=None) if naive else expiry,
+        )
+        principal = await _resolve_api_token("dg_live_expiry", self._mock_db(token_row))
+        assert (principal is not None) == allowed
+        if not allowed:
+            assert token_row.last_used_at is None
+
+    @pytest.mark.asyncio
     async def test_test_prefix_accepted(self):
         from driftguard.db.models import APIToken
 

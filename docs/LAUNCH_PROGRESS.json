@@ -1,0 +1,80 @@
+{
+  "project": "DriftGuard v1.0 World Launch",
+  "started_at": "2026-12-05T12:50:00Z",
+  "baseline": {
+    "head_before_reconcile": "9346f64",
+    "origin_main": "ab8da1e",
+    "uncommitted_modified_files": 53,
+    "uncommitted_untracked_files": 14,
+    "api_tests_before": 1098,
+    "cli_tests_before": 34
+  },
+  "workstreams": [
+    {
+      "id": "ws0",
+      "name": "Workstream 0: Git Reconciliation, Security Hardening & Clean Baseline",
+      "status": "verified",
+      "evidence": "1102 API pytest passed, 8 ownership test suites (73 assertions) passed, 1337 i18n keys x 6 locales passed, tsc --noEmit 0 errors",
+      "milestones": {
+        "reconcile_git_and_preserve_wip": "verified",
+        "outer_readme_pointer": "verified",
+        "stripe_webhook_idempotency_and_api_version": "verified",
+        "unified_rate_limiting": "verified",
+        "csp_headers_and_remove_onrender_fallbacks": "verified",
+        "sentry_and_otel_noop_safe": "verified",
+        "ownership_scripts_in_ci_web": "verified"
+      }
+    },
+    {
+      "id": "ws1",
+      "name": "Workstream 1: True AST Engine, Unified Core Scanner, Blast Radius & Autofix",
+      "status": "in_progress",
+      "milestones": {
+        "unify_scanner_core_mit_license_and_ci_cli": "in_progress",
+        "python_hcl2_ast_and_multicloud_rules": "pending",
+        "cross_resource_blast_radius_graph": "pending",
+        "deterministic_autofix_cli_and_pr_suggestions": "pending"
+      }
+    },
+    {
+      "id": "ws2",
+      "name": "Workstream 2: Real Semantic Memory, Modern Gemini/Multi-LLM Router & Adversarial Defense",
+      "status": "pending",
+      "milestones": {
+        "repair_embeddings_multi_provider_and_semantic_offline": "pending",
+        "unify_llm_router_google_genai_and_grounding_verifier": "pending",
+        "adversarial_iac_prompt_injection_rule_and_35_evals": "pending"
+      }
+    },
+    {
+      "id": "ws3",
+      "name": "Workstream 3: Agent-Native Runtime Safety (dg mcp + GitHub Action + .driftguard.yml)",
+      "status": "pending",
+      "milestones": {
+        "dg_mcp_stdio_server": "pending",
+        "root_github_action_yml": "pending",
+        "driftguard_yml_policy_as_code": "pending"
+      }
+    },
+    {
+      "id": "ws4",
+      "name": "Workstream 4: Zero-Noise Terminal UX Polish, Live Playground & Docs Completeness",
+      "status": "pending",
+      "milestones": {
+        "fix_impeccable_critique_a11y_and_ux": "pending",
+        "zero_login_interactive_playground": "pending",
+        "marketing_footer_and_missing_docs_routes": "pending"
+      }
+    },
+    {
+      "id": "ws5",
+      "name": "Workstream 5: Zero-Key Self-Hosting & World-Launch Kit",
+      "status": "pending",
+      "milestones": {
+        "zero_key_docker_compose_verification": "pending",
+        "oss_governance_and_launch_kit": "pending",
+        "all_six_verification_gates": "pending"
+      }
+    }
+  ]
+}

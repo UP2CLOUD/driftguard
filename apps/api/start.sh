@@ -1,23 +1,19 @@
 #!/bin/sh
 # Container entrypoint: apply DB migrations, then start the API server.
-# Migrations are idempotent (ADD COLUMN/CREATE INDEX IF NOT EXISTS) so re-runs
-# are safe. If migrations cannot be applied we still start the server — the API
-# degrades gracefully rather than leaving the service down.
-
-run_migrations() {
-    # Prefer the installed alembic console script (present in the runtime image
-    # via the copied /usr/local/bin); fall back to `uv run` for local/dev shells.
-    alembic upgrade head && return 0
-    uv run alembic upgrade head && return 0
-    return 1
-}
+# Use installed dependencies; never resolve or install packages at startup.
+# Do not serve requests against a schema whose migration failed.
 
 i=1
 while [ $i -le 3 ]; do
-    run_migrations && break
+    alembic upgrade head && break
     echo "[warn] alembic attempt $i/3 failed"
     i=$((i + 1))
     [ $i -le 3 ] && sleep 5
 done
+
+if [ "$i" -gt 3 ]; then
+    echo "[error] migrations failed; API startup aborted" >&2
+    exit 1
+fi
 
 exec uvicorn driftguard.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75

@@ -5,7 +5,7 @@
  * from here instead of duplicating the API base URL and secret inline.
  */
 
-const BASE   = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const BASE   = process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const SECRET = process.env.SECRET_KEY          || "dev-only-change-me";
 
 export const BACKEND_URL = BASE;

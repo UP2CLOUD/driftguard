@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from driftguard.core.db import get_db
+from driftguard.core.ratelimit import AuthRateLimit
 from driftguard.db.models import APIToken, AuditLog
 from driftguard.middleware.rbac import Principal, generate_api_token, require_role
 
@@ -44,7 +45,7 @@ class TokenListItem(BaseModel):
     created_at: datetime
 
 
-@router.post("", response_model=TokenCreateResponse, status_code=201)
+@router.post("", response_model=TokenCreateResponse, status_code=201, dependencies=[AuthRateLimit])
 async def create_token(
     body: TokenCreateRequest,
     db: AsyncSession = Depends(get_db),

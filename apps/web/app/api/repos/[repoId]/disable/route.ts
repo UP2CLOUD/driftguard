@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { canAccessRepo } from "@/lib/repo-access";
 import { auth } from "@/auth";
 import { beProxy } from "@/lib/backend";
 
 export async function POST(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ repoId: string }> },
 ) {
   const session = await auth();
@@ -12,7 +13,10 @@ export async function POST(
   }
 
   const { repoId } = await params;
-  const { body, status } = await beProxy(`/api/v1/repos/${repoId}/disable`, { method: "POST", timeout: 8000 });
+  if (!await canAccessRepo(req.url, repoId)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const { body, status } = await beProxy(`/api/v1/repos/${encodeURIComponent(repoId)}/disable`, { method: "POST", timeout: 8000 });
   if (body === null) return new NextResponse(null, { status });
   return NextResponse.json(body, { status });
 }

@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const session = await auth();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const url = process.env.NEXT_PUBLIC_API_URL || "(not set — using http://localhost:8000)";
+  const url = process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL || "(not set — using http://localhost:8000)";
   const secret = process.env.SECRET_KEY ?? "";
   const secretHint = secret ? `${secret.slice(0, 6)}…(len=${secret.length})` : "(not set)";
 

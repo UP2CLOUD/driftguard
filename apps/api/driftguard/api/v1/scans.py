@@ -12,6 +12,7 @@ No terraform binary, checkov, or AWS credentials required for static scan.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import io
 import tarfile
 import tempfile
@@ -20,7 +21,7 @@ from datetime import UTC
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -154,9 +155,25 @@ async def scan_upload(
         root = Path(tmpdir)
         try:
             with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as tf:
-                # Security: only extract safe paths
-                safe_members = [m for m in tf.getmembers() if not m.name.startswith("/") and ".." not in m.name]
+                members = tf.getmembers()
+                if len(members) > 2000:
+                    raise ValueError("Archive exceeds maximum entry count (2000)")
+                safe_members: list[tarfile.TarInfo] = []
+                total_uncompressed = 0
+                for m in members:
+                    if m.name.startswith("/") or ".." in Path(m.name).parts:
+                        continue
+                    if m.issym() or m.islnk() or m.isdev() or m.isfifo():
+                        raise ValueError(f"Unsafe archive entry type: {m.name}")
+                    if m.size > 10 * 1024 * 1024:
+                        raise ValueError(f"Entry exceeds 10MB limit: {m.name}")
+                    total_uncompressed += max(m.size, 0)
+                    if total_uncompressed > 100 * 1024 * 1024:
+                        raise ValueError("Uncompressed archive exceeds 100MB limit")
+                    safe_members.append(m)
                 tf.extractall(root, members=safe_members, filter="data")  # noqa: S202
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(400, f"Could not extract archive: {exc}") from exc
 
@@ -199,12 +216,21 @@ async def scan_upload(
     return resp
 
 
+def _scoped_task_id(task_id: str, installation_id: int) -> str:
+    from driftguard.core.config import settings
+
+    payload = f"{installation_id}:{task_id}"
+    signature = hmac.new(settings.secret_key.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}:{signature}"
+
+
 @router.get(
     "/tasks/{task_id}",
     summary="Poll Celery task status for a queued scan",
 )
 async def get_task_status(
     task_id: str,
+    installation_id: int | None = Query(None),
     _auth: str = Depends(require_internal_auth),
 ) -> dict:
     """Return current state of a queued scan task.
@@ -212,24 +238,35 @@ async def get_task_status(
     Possible states: pending | started | completed | failed | unknown
     When state == completed, analysis_id is included.
     """
+    if isinstance(installation_id, int):
+        parts = task_id.split(":")
+        if (
+            len(parts) != 3
+            or parts[0] != str(installation_id)
+            or not hmac.compare_digest(task_id.encode(), _scoped_task_id(parts[1], installation_id).encode())
+        ):
+            raise HTTPException(404, "Task not found")
+        task_id = parts[1]
+
     try:
         from driftguard.worker.app import celery_app
 
         result = celery_app.AsyncResult(task_id)
         state = result.state  # PENDING, STARTED, SUCCESS, FAILURE, RETRY, REVOKED
-    except Exception as exc:
-        return {"state": "unknown", "error": str(exc)[:120]}
+    except Exception:
+        return {"state": "unknown", "error": "Scan status temporarily unavailable"}
 
     if state == "SUCCESS":
-        task_result = result.result or {}
-        return {
-            "state": "completed",
-            "analysis_id": task_result.get("analysis_id"),
-            "risk_score": task_result.get("risk_score"),
-            "findings": task_result.get("findings"),
-        }
-    if state in ("FAILURE", "REVOKED"):
-        return {"state": "failed", "error": str(result.result)[:120]}
+        task_result = result.result
+        if isinstance(task_result, dict) and task_result.get("status") != "error" and task_result.get("analysis_id"):
+            return {
+                "state": "completed",
+                "analysis_id": task_result["analysis_id"],
+                "risk_score": task_result.get("risk_score"),
+                "findings": task_result.get("findings"),
+            }
+    if state in ("FAILURE", "REVOKED", "SUCCESS"):
+        return {"state": "failed", "error": "Scan failed. Please retry or contact support."}
     if state == "STARTED":
         return {"state": "started"}
     return {"state": "pending"}
@@ -289,7 +326,7 @@ async def trigger_scan(
             )
             return {
                 "status": "queued",
-                "task_id": task.id,
+                "task_id": _scoped_task_id(task.id, body.installation_id),
                 "message": f"Scan queued for {body.repo_full_name}@{body.ref or 'default'}",
             }
         except Exception as exc:

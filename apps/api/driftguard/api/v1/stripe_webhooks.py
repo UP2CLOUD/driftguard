@@ -4,12 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from driftguard.core.db import get_db
 from driftguard.core.logging import log
+from driftguard.core.ratelimit import WebhookRateLimit
 from driftguard.services.billing import apply_subscription_event, verify_webhook
 
 router = APIRouter()
 
 
-@router.post("/stripe")
+@router.post("/stripe", dependencies=[WebhookRateLimit])
 async def stripe_webhook(
     request: Request,
     db: AsyncSession = Depends(get_db),

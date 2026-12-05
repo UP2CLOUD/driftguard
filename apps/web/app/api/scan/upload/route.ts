@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { beProxy } from "@/lib/backend";
+import { checkInstallationAccess } from "@/lib/auth-utils";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const formData = await req.formData();
+  const installationId = formData.get("installation_id");
+  if (typeof installationId !== "string" || !/^\d+$/.test(installationId)) {
+    return NextResponse.json({ error: "Invalid installation_id" }, { status: 400 });
+  }
+  const { authorized } = await checkInstallationAccess(installationId);
+  if (!authorized) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { body, status } = await beProxy(`/api/v1/scans/upload`, {
     method: "POST",

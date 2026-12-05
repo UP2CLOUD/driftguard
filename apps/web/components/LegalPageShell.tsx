@@ -21,7 +21,7 @@ export async function LegalPageShell({ children, active }: LegalPageShellProps) 
       <main className="min-h-screen bg-[color:var(--dg-canvas)] text-[color:var(--dg-fg)]">
         <CommandNav />
 
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-14">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-24 sm:pt-28 pb-12 sm:pb-16">
           <nav
             aria-label={t("common.legal")}
             className="mb-8 flex items-center gap-3 font-sans font-medium text-[10px] uppercase tracking-widest"

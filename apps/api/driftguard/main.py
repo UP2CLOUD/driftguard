@@ -115,7 +115,10 @@ async def lifespan(app: FastAPI):
                 )
                 session.add_all([finding1, finding2])
                 await session.commit()
-    yield
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
 
 app = FastAPI(

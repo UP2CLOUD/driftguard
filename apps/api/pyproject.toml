@@ -28,8 +28,6 @@ dependencies = [
     "openai>=1.40.0",
     "google-generativeai>=0.8.0",
     "tiktoken>=0.7.0",
-    # storage (R2 / S3-compat already via boto3)
-    "boto3>=1.35.0",
     # email
     "resend>=2.4.0",
     "python-hcl2>=4.3.0",    # Terraform HCL2 parser

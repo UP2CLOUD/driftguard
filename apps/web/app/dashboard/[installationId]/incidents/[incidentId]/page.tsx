@@ -4,13 +4,9 @@ import Link from "next/link";
 import { getUserPreferences } from "@/lib/preferences/server";
 import { getMessages } from "@/i18n/get-locale";
 import { createTranslator } from "@/i18n/translator";
-import { beGet } from "@/lib/backend";
+import { getOwnedIncident } from "@/lib/incident-access";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { IncidentStatusForm } from "@/components/IncidentStatusForm";
-
-async function fetchIncident(id: string) {
-  return beGet<any>(`/api/v1/incidents/${id}`, { revalidate: 0, timeout: 4000 });
-}
 
 const SEV: Record<string, string> = {
   critical: "text-blocked border-blocked/30 bg-blocked/5",
@@ -39,7 +35,7 @@ export default async function IncidentDetailPage({
   const messages = await getMessages(preferences.locale);
   const t = createTranslator(messages);
 
-  const incident = await fetchIncident(incidentId);
+  const incident = await getOwnedIncident<any>(installationId, incidentId);
 
   if (!incident) {
     return (
@@ -136,6 +132,7 @@ export default async function IncidentDetailPage({
 
           {/* Status update form */}
           <IncidentStatusForm
+            installationId={installationId}
             incidentId={incidentId}
             currentStatus={incident.status}
             currentRootCause={incident.root_cause ?? ""}

@@ -32,7 +32,7 @@ export function PolicyCard({ policy, installationId }: { policy: any; installati
   const [condVal, setCondVal] = useState("");
 
   async function patch(body: object) {
-    const res = await fetch(`/api/policies/${policy.id}`, {
+    const res = await fetch(`/api/policies/${policy.id}?installation_id=${encodeURIComponent(installationId)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -82,7 +82,7 @@ export function PolicyCard({ policy, installationId }: { policy: any; installati
     setLoading("delete");
     setError("");
     try {
-      const res = await fetch(`/api/policies/${policy.id}`, { method: "DELETE", signal: AbortSignal.timeout(10000) });
+      const res = await fetch(`/api/policies/${policy.id}?installation_id=${encodeURIComponent(installationId)}`, { method: "DELETE", signal: AbortSignal.timeout(10000) });
       if (!res.ok && res.status !== 204) throw new Error("Delete failed");
       router.refresh();
     } catch (e: any) {

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 const started = Date.now();
 
 export async function GET() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const apiUrl = process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL;
   let backendStatus = "not_configured";
   if (apiUrl) {
     try {

@@ -55,7 +55,7 @@ export function RepoQuickScan({
     for (let i = 0; i < 36; i++) {
       await new Promise((r) => setTimeout(r, 5000));
       try {
-        const res = await fetch(`/api/scan/tasks/${taskId}`);
+        const res = await fetch(`/api/scan/tasks/${encodeURIComponent(taskId)}?installation_id=${encodeURIComponent(installationId)}`);
         if (!res.ok) continue;
         const data = await res.json();
         if (data.state === "completed" && data.analysis_id) {
