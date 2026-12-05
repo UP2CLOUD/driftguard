@@ -38,6 +38,7 @@ class InlineComment:
     side: str
     body: str
     severity: str
+    start_line: int | None = None
 
 
 @dataclass
@@ -108,14 +109,18 @@ def _nearest_added_line(diff_file: DiffFile, target: int) -> int | None:
     return best if best_dist <= MAX_LINE_DISTANCE else None
 
 
-def _comment_body(f: Finding) -> str:
+def _comment_body(f: Finding, *, exact_line_match: bool = False) -> str:
     title = f.title or (f.message[:60] if len(f.message) > 60 else f.message)
     explanation = f.message
     if f.resource and f.resource not in explanation:
         explanation = f"`{f.resource}`: {explanation}"
     fix = f.suggestion or "Review and apply secure defaults or least-privilege access."
+    suggestion_block = ""
+    autofix_rep = f.extra.get("autofix_replacement") if isinstance(f.extra, dict) else None
+    if exact_line_match and autofix_rep is not None:
+        suggestion_block = f"\n\n```suggestion\n{autofix_rep}\n```"
     rule_note = f"\n\n<sub>Rule: `{f.rule_id}`</sub>" if f.rule_id else ""
-    return f"**DriftGuard finding:** {title}\n\n{explanation}\n\n**Suggested fix:** {fix}{rule_note}"
+    return f"**DriftGuard finding:** {title}\n\n{explanation}\n\n**Suggested fix:** {fix}{suggestion_block}{rule_note}"
 
 
 def _dedup_key(path: str, line: int, f: Finding) -> str:
@@ -153,8 +158,10 @@ def build_inline_review(
 
         # Resolve to a valid commentable line
         target_line: int | None = None
+        exact_match = False
         if f.line and f.line in diff_file.added_lines:
             target_line = f.line
+            exact_match = True
         elif f.line:
             target_line = _nearest_added_line(diff_file, f.line)
         elif f.severity in ("critical", "high") and diff_file.added_lines_sorted:
@@ -174,13 +181,23 @@ def build_inline_review(
             continue
         seen.add(dk)
 
+        start_line: int | None = None
+        end_line = f.extra.get("autofix_end_line") if isinstance(f.extra, dict) else None
+        if exact_match and isinstance(end_line, int) and end_line > target_line:
+            if all(ln in diff_file.added_lines for ln in range(target_line, end_line + 1)):
+                start_line = target_line
+                target_line = end_line
+            else:
+                exact_match = False
+
         inline.append(
             InlineComment(
                 path=f.file,
                 line=target_line,
                 side="RIGHT",
-                body=_comment_body(f),
+                body=_comment_body(f, exact_line_match=exact_match),
                 severity=f.severity,
+                start_line=start_line,
             )
         )
 
@@ -193,4 +210,11 @@ def build_inline_review(
 
 def inline_comments_payload(result: InlineReviewResult) -> list[dict]:
     """Convert InlineReviewResult to GitHub API comments list."""
-    return [{"path": c.path, "line": c.line, "side": c.side, "body": c.body} for c in result.inline_comments]
+    out: list[dict] = []
+    for c in result.inline_comments:
+        item: dict = {"path": c.path, "line": c.line, "side": c.side, "body": c.body}
+        if c.start_line is not None and c.start_line < c.line:
+            item["start_line"] = c.start_line
+            item["start_side"] = c.side
+        out.append(item)
+    return out

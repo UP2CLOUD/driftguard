@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from driftguard_cli.scanner.engine import ScanResult, Severity
 from driftguard_cli import __version__
+from driftguard_cli.scanner.engine import ScanResult, Severity
 
 _SARIF_URI = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-schema-2.1.0.json"
 
@@ -32,10 +32,10 @@ def to_sarif(result: ScanResult) -> dict[str, Any]:
                 "name": f.title.replace(" ", ""),
                 "shortDescription": {"text": f.title},
                 "fullDescription": {"text": f.message},
-                "helpUri": f.docs_url or f"https://docs.driftguard.io/rules/{rule_id}",
+                "helpUri": f.docs_url or f"https://driftguard.io/docs/rules#{rule_id}",
                 "help": {"text": f.suggestion or f.message},
                 "properties": {
-                    "tags": list(f.controls) if f.controls else [],
+                    "tags": list(dict.fromkeys([*(f.controls or []), *(f.compliance or [])])),
                     "category": str(f.category),
                 },
                 "defaultConfiguration": {
@@ -59,12 +59,14 @@ def to_sarif(result: ScanResult) -> dict[str, Any]:
         if f.resource:
             location["logicalLocations"] = [{"name": f.resource, "kind": "resource"}]
 
-        results.append({
-            "ruleId": rule_id,
-            "level": sarif_level,
-            "message": {"text": f.message},
-            "locations": [location],
-        })
+        results.append(
+            {
+                "ruleId": rule_id,
+                "level": sarif_level,
+                "message": {"text": f.message},
+                "locations": [location],
+            }
+        )
 
     return {
         "$schema": _SARIF_URI,
@@ -80,9 +82,7 @@ def to_sarif(result: ScanResult) -> dict[str, Any]:
                     }
                 },
                 "results": results,
-                "artifacts": [
-                    {"location": {"uri": result.directory, "uriBaseId": "%SRCROOT%"}}
-                ],
+                "artifacts": [{"location": {"uri": result.directory, "uriBaseId": "%SRCROOT%"}}],
             }
         ],
     }

@@ -303,13 +303,58 @@ _K8S: dict[str, tuple[str, ...]] = {
 }
 # fmt: on
 
+_NATIVE_EXTRA: dict[str, tuple[str, ...]] = {
+    # DriftGuard native AST / static rules (AWS, GCP, Azure, K8s, GHA, AI safety)
+    "TF001": ("access_control",),
+    "TF002": ("public_exposure", "encryption_at_rest"),
+    "TF003": ("backup_retention", "encryption_at_rest"),
+    "TF004": ("backup_retention",),
+    "TF005": ("backup_retention", "change_management"),
+    "TF006": ("access_control", "encryption_at_rest"),
+    "TF007": ("public_exposure",),
+    "TF008": ("encryption_at_rest", "backup_retention"),
+    "TF009": ("change_management",),
+    "TF010": ("encryption_at_rest",),
+    "TF011": ("change_management",),
+    "TF012": ("access_control",),
+    "TF013": ("public_exposure", "encryption_at_rest"),
+    "TF014": ("public_exposure",),
+    "TF015": ("access_control",),
+    "TF016": ("public_exposure", "access_control"),
+    "TF017": ("public_exposure",),
+    "TF018": ("public_exposure", "encryption_in_transit"),
+    "TF019": ("public_exposure",),
+    "TF020": ("public_exposure",),
+    "TF021": ("change_management", "vulnerability_management"),
+    "K8S001": ("container_security", "access_control"),
+    "K8S002": ("container_security", "change_management"),
+    "K8S003": ("container_security", "public_exposure"),
+    "K8S004": ("container_security",),
+    "K8S005": ("container_security", "access_control"),
+    "K8S006": ("vulnerability_management", "change_management"),
+    "K8S007": ("container_security",),
+    "K8S008": ("container_security", "access_control"),
+    "K8S009": ("container_security",),
+    "K8S010": ("container_security", "access_control"),
+    "GHA001": ("change_management", "vulnerability_management"),
+    "GHA002": ("change_management", "vulnerability_management"),
+    "GHA003": ("vulnerability_management",),
+    "GHA004": ("access_control",),
+    "GHA005": ("access_control", "vulnerability_management"),
+    "GHA006": ("access_control",),
+    "GHA007": ("vulnerability_management", "change_management"),
+    "GHA008": ("vulnerability_management", "access_control"),
+    "IAC-PI-001": ("change_management", "vulnerability_management"),
+}
+
 CHECKOV_RULE_TO_CONTROLS: dict[str, tuple[str, ...]] = {**_AWS, **_AZURE, **_GCP, **_K8S}
+ALL_RULE_TO_CONTROLS: dict[str, tuple[str, ...]] = {**CHECKOV_RULE_TO_CONTROLS, **_NATIVE_EXTRA}
 
 
 def controls_for_rule(rule_id: str | None) -> tuple[str, ...]:
     if not rule_id:
         return ()
-    return CHECKOV_RULE_TO_CONTROLS.get(rule_id, ())
+    return ALL_RULE_TO_CONTROLS.get(rule_id, ())
 
 
 def coverage_stats() -> dict[str, int]:

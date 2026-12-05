@@ -1,21 +1,22 @@
 [project]
 name = "driftguard-cli"
 version = "0.1.0"
-description = "DriftGuard CLI — static IaC security scanner for Terraform, Kubernetes, and GitHub Actions"
+description = "DriftGuard CLI — AST & static IaC security scanner and MCP runtime guardrail for Terraform, OpenTofu, Kubernetes, and GitHub Actions"
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = { text = "MIT" }
 requires-python = ">=3.10"
-authors = [{ name = "DriftGuard", email = "hello@driftguard.io" }]
-keywords = ["terraform", "kubernetes", "security", "iac", "static-analysis", "devsecops"]
+authors = [{ name = "UP2CLOUD", email = "hello@driftguard.io" }]
+keywords = ["terraform", "opentofu", "kubernetes", "security", "iac", "ast", "mcp", "devsecops"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
+    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Security",
     "Topic :: Software Development :: Quality Assurance",
 ]
@@ -33,15 +34,22 @@ dev = [
     "ruff>=0.7",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.7",
+]
+
 [project.scripts]
 dg = "driftguard_cli.main:app"
 driftguard = "driftguard_cli.main:app"
 
 [project.urls]
 Homepage = "https://driftguard.io"
-Documentation = "https://docs.driftguard.io/cli"
-Repository = "https://github.com/up2cloud/driftguard"
-"Bug Tracker" = "https://github.com/up2cloud/driftguard/issues"
+Documentation = "https://driftguard.io/docs/cli"
+Repository = "https://github.com/UP2CLOUD/driftguard"
+"Bug Tracker" = "https://github.com/UP2CLOUD/driftguard/issues"
 
 [build-system]
 requires = ["hatchling"]
@@ -60,4 +68,5 @@ ignore = ["B008"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]

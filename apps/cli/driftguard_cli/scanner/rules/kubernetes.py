@@ -1,27 +1,13 @@
-"""
-Kubernetes YAML static analysis rules.
-
-Rules:
-  K8S001 - Privileged container
-  K8S002 - Missing resource limits
-  K8S003 - hostPID / hostNetwork / hostIPC
-  K8S004 - Running as root (no runAsNonRoot)
-  K8S005 - allowPrivilegeEscalation: true
-  K8S006 - Image with :latest tag or no digest
-  K8S007 - Missing readinessProbe / livenessProbe
-  K8S008 - Missing securityContext
-  K8S009 - Writable root filesystem (readOnlyRootFilesystem not set)
-  K8S010 - Container running with ALL capabilities
-"""
+"""Kubernetes YAML static analysis rules (K8S001–K8S010)."""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-from driftguard_cli.scanner.engine import Category, ScanFinding, Severity
+from ..engine import Category, ScanFinding, Severity
+from .registry import rule_docs_url
 
-_LATEST_TAG = re.compile(r'image:\s+"?([^"\s:]+):latest"?|image:\s+"?([^"\s:@{]+)"?\s*$', re.MULTILINE)
 _K8S_KINDS = {"Deployment", "DaemonSet", "StatefulSet", "Pod", "Job", "CronJob", "ReplicaSet"}
 
 
@@ -37,10 +23,13 @@ def scan_k8s_files(files: list[Path], root: Path) -> list[ScanFinding]:
     return findings
 
 
+def _find_yaml_line(content: str, pattern: str) -> int | None:
+    m = re.search(pattern, content, re.MULTILINE)
+    return content[: m.start()].count("\n") + 1 if m else None
+
+
 def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
     findings: list[ScanFinding] = []
-
-    # Only scan files that look like K8s manifests
     if not _is_k8s_manifest(content):
         return findings
 
@@ -69,9 +58,8 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
         for key in ("containers", "initContainers"):
             val = spec.get(key)
             if isinstance(val, list):
-                containers.extend(val)
+                containers.extend([c for c in val if isinstance(c, dict)])
 
-        # Pod-level checks
         if spec.get("hostPID"):
             findings.append(
                 ScanFinding(
@@ -81,9 +69,10 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                     title="hostPID enabled",
                     message=f"{resource}: hostPID=true allows container to see all host processes.",
                     file=rel_path,
-                    line=None,
+                    line=_find_yaml_line(content, r"^\s*hostPID\s*:"),
                     resource=resource,
                     suggestion="Remove hostPID: true unless absolutely required",
+                    docs_url=rule_docs_url("K8S003"),
                     controls=["container_isolation"],
                 )
             )
@@ -97,18 +86,18 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                     title="hostNetwork enabled",
                     message=f"{resource}: hostNetwork=true shares the host network namespace.",
                     file=rel_path,
-                    line=None,
+                    line=_find_yaml_line(content, r"^\s*hostNetwork\s*:"),
                     resource=resource,
                     suggestion="Remove hostNetwork: true",
+                    docs_url=rule_docs_url("K8S003"),
                     controls=["network_exposure"],
                 )
             )
 
         for container in containers:
             cname = container.get("name", "unknown")
-            sc = container.get("securityContext", {})
+            sc = container.get("securityContext") if isinstance(container.get("securityContext"), dict) else {}
 
-            # K8S008: missing securityContext entirely
             if "securityContext" not in container:
                 findings.append(
                     ScanFinding(
@@ -120,18 +109,18 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                             f"{resource}/{cname}: No securityContext defined. Runs with default (permissive) settings."
                         ),
                         file=rel_path,
-                        line=None,
+                        line=_find_yaml_line(content, rf"^\s*-?\s*name:\s*['\"]?{re.escape(str(cname))}['\"]?"),
                         resource=f"{resource}/{cname}",
                         suggestion=(
                             "Add securityContext with runAsNonRoot, readOnlyRootFilesystem, "
                             "and allowPrivilegeEscalation: false"
                         ),
+                        docs_url=rule_docs_url("K8S008"),
                         controls=["container_isolation", "least_privilege"],
                     )
                 )
 
-            # K8S010: ALL capabilities granted
-            caps = sc.get("capabilities", {})
+            caps = sc.get("capabilities") if isinstance(sc.get("capabilities"), dict) else {}
             if "ALL" in (caps.get("add") or []):
                 findings.append(
                     ScanFinding(
@@ -141,14 +130,14 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                         title="Container granted ALL capabilities",
                         message=f"{resource}/{cname}: capabilities.add includes ALL — equivalent to root on the host.",
                         file=rel_path,
-                        line=None,
+                        line=_find_yaml_line(content, r"^\s*capabilities\s*:"),
                         resource=f"{resource}/{cname}",
                         suggestion="Remove ALL from capabilities.add. Grant only the specific capabilities required.",
+                        docs_url=rule_docs_url("K8S010"),
                         controls=["container_isolation", "least_privilege"],
                     )
                 )
 
-            # K8S001: privileged
             if sc.get("privileged"):
                 findings.append(
                     ScanFinding(
@@ -158,15 +147,15 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                         title="Privileged container",
                         message=f"{resource}/{cname}: privileged=true gives container root access to host.",
                         file=rel_path,
-                        line=None,
+                        line=_find_yaml_line(content, r"^\s*privileged\s*:\s*true"),
                         resource=f"{resource}/{cname}",
                         suggestion="Remove privileged: true. Use specific capabilities instead.",
+                        docs_url=rule_docs_url("K8S001"),
                         controls=["container_isolation", "least_privilege"],
                     )
                 )
 
-            # K8S005: allowPrivilegeEscalation
-            if sc.get("allowPrivilegeEscalation", True):  # default is true if not set
+            if sc.get("allowPrivilegeEscalation", True):
                 findings.append(
                     ScanFinding(
                         rule_id="K8S005",
@@ -175,14 +164,15 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                         title="allowPrivilegeEscalation not disabled",
                         message=f"{resource}/{cname}: allowPrivilegeEscalation not explicitly set to false.",
                         file=rel_path,
-                        line=None,
+                        line=_find_yaml_line(content, r"^\s*allowPrivilegeEscalation\s*:")
+                        or _find_yaml_line(content, rf"^\s*-?\s*name:\s*['\"]?{re.escape(str(cname))}['\"]?"),
                         resource=f"{resource}/{cname}",
                         suggestion="Add allowPrivilegeEscalation: false to securityContext",
+                        docs_url=rule_docs_url("K8S005"),
                         controls=["least_privilege"],
                     )
                 )
 
-            # K8S004: running as root
             if not sc.get("runAsNonRoot") and not sc.get("runAsUser"):
                 findings.append(
                     ScanFinding(
@@ -192,14 +182,14 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                         title="Container may run as root",
                         message=f"{resource}/{cname}: runAsNonRoot not set. Container may run as UID 0.",
                         file=rel_path,
-                        line=None,
+                        line=_find_yaml_line(content, rf"^\s*-?\s*name:\s*['\"]?{re.escape(str(cname))}['\"]?"),
                         resource=f"{resource}/{cname}",
                         suggestion="Add runAsNonRoot: true or runAsUser: 1000 to securityContext",
+                        docs_url=rule_docs_url("K8S004"),
                         controls=["container_isolation"],
                     )
                 )
 
-            # K8S009: readOnlyRootFilesystem
             if not sc.get("readOnlyRootFilesystem"):
                 findings.append(
                     ScanFinding(
@@ -209,15 +199,16 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                         title="Root filesystem is writable",
                         message=f"{resource}/{cname}: readOnlyRootFilesystem not set.",
                         file=rel_path,
-                        line=None,
+                        line=_find_yaml_line(content, rf"^\s*-?\s*name:\s*['\"]?{re.escape(str(cname))}['\"]?"),
                         resource=f"{resource}/{cname}",
                         suggestion="Add readOnlyRootFilesystem: true and use emptyDir for writable paths",
+                        docs_url=rule_docs_url("K8S009"),
+                        controls=["container_isolation"],
                     )
                 )
 
-            # K8S002: resource limits
-            resources = container.get("resources", {})
-            limits = resources.get("limits", {})
+            resources = container.get("resources") if isinstance(container.get("resources"), dict) else {}
+            limits = resources.get("limits") if isinstance(resources.get("limits"), dict) else {}
             if not limits.get("cpu") or not limits.get("memory"):
                 findings.append(
                     ScanFinding(
@@ -227,16 +218,16 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                         title="Missing resource limits",
                         message=f"{resource}/{cname}: CPU or memory limits not set. Risk of resource starvation.",
                         file=rel_path,
-                        line=None,
+                        line=_find_yaml_line(content, rf"^\s*-?\s*name:\s*['\"]?{re.escape(str(cname))}['\"]?"),
                         resource=f"{resource}/{cname}",
                         suggestion="Add resources.limits.cpu and resources.limits.memory",
+                        docs_url=rule_docs_url("K8S002"),
                         controls=["resource_management"],
                     )
                 )
 
-            # K8S006: latest image tag
-            image = container.get("image", "")
-            if image.endswith(":latest") or (":" not in image.split("/")[-1] and "@" not in image):
+            image = str(container.get("image", ""))
+            if image.endswith(":latest") or (image and ":" not in image.split("/")[-1] and "@" not in image):
                 findings.append(
                     ScanFinding(
                         rule_id="K8S006",
@@ -245,14 +236,15 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                         title="Image using :latest or untagged",
                         message=f"{resource}/{cname}: image='{image}' — latest tag prevents reproducible deployments.",
                         file=rel_path,
-                        line=None,
+                        line=_find_yaml_line(content, rf"image:\s*['\"]?{re.escape(image)}['\"]?"),
                         resource=f"{resource}/{cname}",
                         suggestion="Pin to a specific tag or digest: image: my-app:1.2.3 or @sha256:...",
+                        docs_url=rule_docs_url("K8S006"),
+                        controls=["vulnerability_management"],
                     )
                 )
 
-            # K8S007: missing probes (only for non-init containers)
-            if container in spec.get("containers", []):
+            if container in (spec.get("containers") or []):
                 if not container.get("readinessProbe"):
                     findings.append(
                         ScanFinding(
@@ -262,9 +254,11 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
                             title="Missing readinessProbe",
                             message=f"{resource}/{cname}: No readinessProbe. Traffic may route to unready pods.",
                             file=rel_path,
-                            line=None,
+                            line=_find_yaml_line(content, rf"^\s*-?\s*name:\s*['\"]?{re.escape(str(cname))}['\"]?"),
                             resource=f"{resource}/{cname}",
                             suggestion="Add a readinessProbe with httpGet, exec, or tcpSocket",
+                            docs_url=rule_docs_url("K8S007"),
+                            controls=["container_isolation"],
                         )
                     )
 
@@ -272,7 +266,6 @@ def _scan_single(content: str, rel_path: str) -> list[ScanFinding]:
 
 
 def _extract_pod_spec(doc: dict) -> dict | None:
-    """Extract the pod spec from various K8s resource types."""
     if not isinstance(doc, dict):
         return None
     kind = doc.get("kind", "")
@@ -302,5 +295,4 @@ def _extract_pod_spec(doc: dict) -> dict | None:
 
 
 def _is_k8s_manifest(content: str) -> bool:
-    """Quick check if a YAML file looks like a K8s manifest."""
     return bool(re.search(r"^kind:\s+\w+", content, re.MULTILINE) and re.search(r"^apiVersion:", content, re.MULTILINE))

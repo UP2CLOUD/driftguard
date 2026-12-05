@@ -134,6 +134,7 @@ def from_static_scan(scan_findings: list) -> "list[Finding]":
         "secrets": "security",
         "kubernetes": "security",
         "github_actions": "security",
+        "prompt_injection": "security",
         "best_practice": "policy",
     }
 
@@ -142,6 +143,12 @@ def from_static_scan(scan_findings: list) -> "list[Finding]":
         finding_type: FindingType = _category_type.get(str(sf.category), "security")
         sev: Severity = str(sf.severity)  # type: ignore[assignment]
         controls = controls_for_rule(sf.rule_id) if sf.rule_id else ()
+        extra: dict = {}
+        if getattr(sf, "autofix_replacement", None) is not None:
+            extra["autofix_replacement"] = sf.autofix_replacement
+            extra["autofix_end_line"] = getattr(sf, "autofix_end_line", sf.line)
+        if getattr(sf, "autofix_patch", None) is not None:
+            extra["autofix_patch"] = sf.autofix_patch
         findings.append(
             Finding(
                 type=finding_type,
@@ -151,6 +158,7 @@ def from_static_scan(scan_findings: list) -> "list[Finding]":
                 suggestion=sf.suggestion,
                 rule_id=sf.rule_id,
                 controls=controls,
+                extra=extra,
                 file=sf.file,
                 line=sf.line,
                 category=str(sf.category),

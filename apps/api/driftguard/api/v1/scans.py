@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,6 +37,7 @@ from driftguard.services.quota import try_consume_manual_scan_quota
 from driftguard.services.scanner.engine import ScanResult, scan_directory
 
 router = APIRouter(prefix="/scans", tags=["scans"])
+playground_router = APIRouter(prefix="/playground", tags=["playground"])
 
 QUOTA_EXCEEDED_DETAIL = "Monthly scan limit reached. Upgrade your plan or wait for the next billing cycle."
 
@@ -66,6 +67,10 @@ class ScanFindingOut(BaseModel):
     resource: str | None
     suggestion: str | None
     controls: list[str]
+    compliance: list[str] = Field(default_factory=list)
+    autofix_patch: str | None = None
+    autofix_replacement: str | None = None
+    docs_url: str | None = None
 
 
 class ScanResultOut(BaseModel):
@@ -83,6 +88,8 @@ class ScanResultOut(BaseModel):
     findings: list[ScanFindingOut]
     errors: list[str]
     duration_ms: int
+    blast_radius: dict = Field(default_factory=dict)
+    gate: str | None = None
     # Optional — set when linked to a DB analysis
     analysis_id: str | None = None
     ai_summary: str | None = None
@@ -91,6 +98,12 @@ class ScanResultOut(BaseModel):
     pr_number: int | None = None
     head_sha: str | None = None
     created_at: str | None = None
+
+
+class PlaygroundScanRequest(BaseModel):
+    files: dict[str, str] = Field(default_factory=dict, description="Map of relative filename -> file content")
+    policy_yaml: str | None = Field(default=None, description="Optional .driftguard.yml content")
+    plan_json: dict | None = Field(default=None, description="Optional terraform show -json object")
 
 
 class TriggerScanRequest(BaseModel):
@@ -617,6 +630,9 @@ async def _persist_scan(
 
 
 def _to_response(result: ScanResult, duration_ms: int, analysis_id: str | None) -> ScanResultOut:
+    from driftguard.services.scanner.policy_config import evaluate_policy_gate
+
+    gate_info = evaluate_policy_gate(result)
     return ScanResultOut(
         scan_id=analysis_id or "local",
         status="completed" if not result.errors else "failed",
@@ -641,11 +657,54 @@ def _to_response(result: ScanResult, duration_ms: int, analysis_id: str | None) 
                 resource=f.resource,
                 suggestion=f.suggestion,
                 controls=f.controls,
+                compliance=f.compliance,
+                autofix_patch=f.autofix_patch,
+                autofix_replacement=f.autofix_replacement,
+                docs_url=f.docs_url,
             )
             for f in result.findings
         ],
         errors=result.errors,
         duration_ms=duration_ms,
+        blast_radius=result.blast_radius.to_dict(),
+        gate=gate_info["gate"],
         analysis_id=analysis_id,
         ai_summary=None,
     )
+
+
+@playground_router.get("/rules", summary="List all built-in DriftGuard static & AST rules")
+async def list_scanner_rules() -> list[dict]:
+    from driftguard.services.scanner.rules.registry import get_all_rules
+
+    return get_all_rules()
+
+
+@playground_router.post(
+    "/scan",
+    response_model=ScanResultOut,
+    summary="Zero-login in-memory AST + policy + blast-radius sandbox scan",
+)
+async def scan_playground(
+    body: PlaygroundScanRequest,
+    _rl: None = Depends(rate_limit(per_minute=30, per_hour=300)),
+) -> ScanResultOut:
+    from driftguard.services.scanner.blast_radius import compute_blast_radius_from_plan
+    from driftguard.services.scanner.engine import scan_snippets
+    from driftguard.services.scanner.policy_config import evaluate_policy_gate, parse_policy_yaml
+
+    if len(body.files) > 25:
+        raise HTTPException(400, "Playground accepts at most 25 files")
+    if sum(len(v) for v in body.files.values()) > 512 * 1024:
+        raise HTTPException(413, "Playground payload exceeds 512KB")
+
+    started = time.monotonic()
+    policy_cfg = parse_policy_yaml(body.policy_yaml) if body.policy_yaml else None
+    result = scan_snippets(body.files, policy_config=policy_cfg)
+    if body.plan_json and isinstance(body.plan_json, dict) and not result.blast_radius.nodes:
+        result.blast_radius = compute_blast_radius_from_plan(body.plan_json)
+
+    duration_ms = int((time.monotonic() - started) * 1000)
+    resp = _to_response(result, duration_ms, analysis_id="playground")
+    resp.gate = evaluate_policy_gate(result, policy_cfg)["gate"]
+    return resp

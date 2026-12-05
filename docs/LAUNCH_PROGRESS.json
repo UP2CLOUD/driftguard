@@ -28,20 +28,21 @@
     {
       "id": "ws1",
       "name": "Workstream 1: True AST Engine, Unified Core Scanner, Blast Radius & Autofix",
-      "status": "in_progress",
+      "status": "verified",
+      "evidence": "1110 API pytest + 35 CLI pytest passed, SHA-256 byte parity verified, 40 rules (AWS/GCP/Azure/K8s/GHA/IAC-PI-001), blast-radius graph + autofix + ci-cli.yml verified",
       "milestones": {
-        "unify_scanner_core_mit_license_and_ci_cli": "in_progress",
-        "python_hcl2_ast_and_multicloud_rules": "pending",
-        "cross_resource_blast_radius_graph": "pending",
-        "deterministic_autofix_cli_and_pr_suggestions": "pending"
+        "unify_scanner_core_mit_license_and_ci_cli": "verified",
+        "python_hcl2_ast_and_multicloud_rules": "verified",
+        "cross_resource_blast_radius_graph": "verified",
+        "deterministic_autofix_cli_and_pr_suggestions": "verified"
       }
     },
     {
       "id": "ws2",
       "name": "Workstream 2: Real Semantic Memory, Modern Gemini/Multi-LLM Router & Adversarial Defense",
-      "status": "pending",
+      "status": "in_progress",
       "milestones": {
-        "repair_embeddings_multi_provider_and_semantic_offline": "pending",
+        "repair_embeddings_multi_provider_and_semantic_offline": "in_progress",
         "unify_llm_router_google_genai_and_grounding_verifier": "pending",
         "adversarial_iac_prompt_injection_rule_and_35_evals": "pending"
       }
@@ -53,7 +54,7 @@
       "milestones": {
         "dg_mcp_stdio_server": "pending",
         "root_github_action_yml": "pending",
-        "driftguard_yml_policy_as_code": "pending"
+        "driftguard_yml_policy_as_code": "verified"
       }
     },
     {

@@ -6,7 +6,6 @@ import json
 import textwrap
 from pathlib import Path
 
-import pytest
 from typer.testing import CliRunner
 
 from driftguard_cli.main import app
@@ -77,10 +76,9 @@ class TestMetaCommands:
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert isinstance(data, list)
-        assert len(data) == 33
+        assert len(data) == 40
         rule_ids = {r["id"] for r in data}
-        assert "TF001" in rule_ids
-        assert "GHA008" in rule_ids
+        assert {"TF001", "TF016", "TF020", "K8S001", "GHA008", "IAC-PI-001"}.issubset(rule_ids)
 
 
 # ── scan command ──────────────────────────────────────────────────────────────
@@ -103,21 +101,27 @@ class TestScanCommand:
         assert result.exit_code == 2
 
     def test_tf_finding_detected(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_s3_bucket" "logs" {
               force_destroy = true
             }
-        """)
+        """,
+        )
         result = runner.invoke(app, ["scan", str(tmp_path)])
         assert result.exit_code == 0
         assert "TF003" in result.output
 
     def test_json_output(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_s3_bucket" "logs" {
               force_destroy = true
             }
-        """)
+        """,
+        )
         result = runner.invoke(app, ["scan", str(tmp_path), "-o", "json"])
         assert result.exit_code == 0
         data = json.loads(result.output)
@@ -126,11 +130,14 @@ class TestScanCommand:
         assert "TF003" in rule_ids
 
     def test_sarif_output_structure(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_s3_bucket" "logs" {
               force_destroy = true
             }
-        """)
+        """,
+        )
         result = runner.invoke(app, ["scan", str(tmp_path), "-o", "sarif"])
         assert result.exit_code == 0
         sarif = json.loads(result.output)
@@ -139,39 +146,50 @@ class TestScanCommand:
         assert sarif["runs"][0]["tool"]["driver"]["name"] == "DriftGuard"
 
     def test_fail_on_exits_1_when_finding(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_s3_bucket" "logs" {
               force_destroy = true
             }
-        """)
+        """,
+        )
         result = runner.invoke(app, ["scan", str(tmp_path), "--fail-on", "high"])
         assert result.exit_code == 1
 
     def test_fail_on_exits_0_when_below_threshold(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_lambda_function" "worker" {
               function_name = "worker"
               runtime       = "python3.12"
             }
-        """)
+        """,
+        )
         # TF011 is LOW — should not trigger --fail-on high
         result = runner.invoke(app, ["scan", str(tmp_path), "--fail-on", "high"])
         assert result.exit_code == 0
 
     def test_min_severity_filters_low(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_lambda_function" "worker" {
               function_name = "worker"
               runtime       = "python3.12"
             }
-        """)
+        """,
+        )
         # TF011 is LOW — filtered out when min-severity is high
         result = runner.invoke(app, ["scan", str(tmp_path), "--min-severity", "high"])
         assert result.exit_code == 0
         assert "TF011" not in result.output
 
     def test_k8s_finding_detected(self, tmp_path):
-        write_k8s(tmp_path, """
+        write_k8s(
+            tmp_path,
+            """
             apiVersion: apps/v1
             kind: Deployment
             metadata:
@@ -182,30 +200,37 @@ class TestScanCommand:
                   containers:
                     - name: app
                       image: app:latest
-        """)
+        """,
+        )
         result = runner.invoke(app, ["scan", str(tmp_path)])
         assert result.exit_code == 0
         assert "K8S006" in result.output
 
     def test_gha_finding_detected(self, tmp_path):
-        write_gha(tmp_path, """
+        write_gha(
+            tmp_path,
+            """
             on: push
             jobs:
               build:
                 runs-on: ubuntu-latest
                 steps:
                   - uses: actions/checkout@main
-        """)
+        """,
+        )
         result = runner.invoke(app, ["scan", str(tmp_path)])
         assert result.exit_code == 0
         assert "GHA001" in result.output
 
     def test_verbose_shows_suggestion(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_db_instance" "prod" {
               engine = "postgres"
             }
-        """)
+        """,
+        )
         result = runner.invoke(app, ["scan", str(tmp_path), "-v"])
         assert result.exit_code == 0
         assert "Fix:" in result.output
@@ -219,6 +244,30 @@ class TestScanCommand:
         assert "k8s_files" in data
         assert "gha_files" in data
         assert "risk_score" in data
+        assert "blast_radius" in data
+        assert "gate" in data
+
+    def test_scan_fix_dry_run_and_apply(self, tmp_path):
+        tf_file = write_tf(
+            tmp_path,
+            """
+            resource "aws_s3_bucket" "logs" {
+              force_destroy = true
+            }
+            resource "aws_s3_bucket_public_access_block" "logs" {
+              bucket            = aws_s3_bucket.logs.id
+              block_public_acls = true
+            }
+        """,
+        )
+        dry = runner.invoke(app, ["scan", str(tmp_path), "--fix", "--dry-run", "-o", "json"])
+        assert dry.exit_code == 0
+        assert "force_destroy = true" in tf_file.read_text()
+
+        applied = runner.invoke(app, ["scan", str(tmp_path), "--fix", "-o", "json"])
+        assert applied.exit_code == 0
+        assert "force_destroy = false" in tf_file.read_text()
+        assert json.loads(applied.output)["summary"]["total"] == 0
 
 
 # ── check command ─────────────────────────────────────────────────────────────
@@ -231,20 +280,26 @@ class TestCheckCommand:
         assert "Safe to merge" in result.output
 
     def test_high_finding_exits_1(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_s3_bucket" "logs" {
               force_destroy = true
             }
-        """)
+        """,
+        )
         result = runner.invoke(app, ["check", str(tmp_path)])
         assert result.exit_code == 1
 
     def test_severity_critical_only_passes_high(self, tmp_path):
-        write_tf(tmp_path, """
+        write_tf(
+            tmp_path,
+            """
             resource "aws_s3_bucket" "logs" {
               force_destroy = true
             }
-        """)
+        """,
+        )
         # TF003 is HIGH, threshold is critical — should pass
         result = runner.invoke(app, ["check", str(tmp_path), "--severity", "critical"])
         assert result.exit_code == 0

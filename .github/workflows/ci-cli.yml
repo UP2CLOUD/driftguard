@@ -1,0 +1,53 @@
+name: ci-cli
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/cli/**"
+      - "apps/api/driftguard/services/scanner/**"
+      - ".github/workflows/ci-cli.yml"
+  pull_request:
+    paths:
+      - "apps/cli/**"
+      - "apps/api/driftguard/services/scanner/**"
+      - ".github/workflows/ci-cli.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@8d55fbecc275b1c35dbe060458839f8d30439ccf # v3
+        with:
+          version: latest
+
+      - name: Set up Python ${{ matrix.python-version }}
+        working-directory: apps/cli
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Sync CLI dependencies
+        working-directory: apps/cli
+        run: uv sync --python ${{ matrix.python-version }}
+
+      - name: Lint (ruff check)
+        working-directory: apps/cli
+        run: uv run --python ${{ matrix.python-version }} ruff check .
+
+      - name: Run CLI & MCP unit tests
+        working-directory: apps/cli
+        run: uv run --python ${{ matrix.python-version }} pytest tests/ -v
+
+      - name: Build sdist & wheel
+        if: matrix.python-version == '3.12'
+        working-directory: apps/cli
+        run: uv build

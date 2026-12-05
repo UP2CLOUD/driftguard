@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
+
+from driftguard_cli.scanner.blast_radius import compute_blast_radius_from_plan
 
 
 class ChangeAction(StrEnum):
@@ -48,6 +49,7 @@ class PlanSummary:
     risk_score: int = 0
     risk_level: str = "low"
     risk_factors: list[str] = field(default_factory=list)
+    blast_radius: dict[str, Any] = field(default_factory=dict)
 
 
 _ACTION_MAP: dict[frozenset[str], ChangeAction] = {
@@ -149,6 +151,7 @@ def parse_plan_dict(raw: dict[str, Any]) -> PlanSummary:
     summary.updates = sum(1 for c in changes if c.action == ChangeAction.UPDATE)
     summary.deletes = sum(1 for c in changes if c.action == ChangeAction.DELETE)
     summary.replaces = sum(1 for c in changes if c.action == ChangeAction.REPLACE)
+    summary.blast_radius = compute_blast_radius_from_plan(raw).to_dict()
     _score(summary)
     return summary
 
@@ -169,9 +172,7 @@ def _score(summary: PlanSummary) -> None:
         # Blast-radius multiplier: sensitive attribute changes
         if ch.action == ChangeAction.UPDATE and ch.before and ch.after:
             changed = {
-                k
-                for k in ch.before
-                if k in ch.after and ch.before.get(k) != ch.after.get(k) and k in _HIGH_BLAST_ATTRS
+                k for k in ch.before if k in ch.after and ch.before.get(k) != ch.after.get(k) and k in _HIGH_BLAST_ATTRS
             }
             if changed:
                 w = min(100, int(w * 1.5))
