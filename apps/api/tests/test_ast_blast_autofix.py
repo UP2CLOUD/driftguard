@@ -245,3 +245,38 @@ def test_playground_and_rules_catalog_endpoints():
     body = pg_resp.json()
     assert body["gate"] == "blocked"
     assert any(f["rule_id"] == "TF013" for f in body["findings"])
+
+
+def test_tf001_iam_policy_document_statement_precision():
+    safe_readonly = {
+        "iam.tf": """\
+data "aws_iam_policy_document" "readonly" {
+  statement {
+    effect    = "Allow"
+    actions   = ["sts:GetCallerIdentity", "ec2:Describe*", "cloudwatch:GetMetricData"]
+    resources = ["*"]
+  }
+}
+"""
+    }
+    assert scan_snippets(safe_readonly).findings == []
+
+    leaky_s3 = {
+        "iam.tf": """\
+data "aws_iam_policy_document" "leaky" {
+  statement {
+    effect    = "Allow"
+    actions   = ["sts:GetCallerIdentity"]
+    resources = ["*"]
+  }
+  statement {
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = ["*"]
+  }
+}
+"""
+    }
+    findings = scan_snippets(leaky_s3).findings
+    assert [f.rule_id for f in findings] == ["TF001"]
+    assert findings[0].resource == "data.aws_iam_policy_document.leaky"

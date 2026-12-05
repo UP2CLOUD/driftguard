@@ -35,7 +35,15 @@ from ..engine import Category, ScanFinding, Severity
 from .registry import rule_docs_url
 
 _RE_RESOURCE = re.compile(r'^\s*resource\s+"([^"]+)"\s+"([^"]+)"', re.MULTILINE)
+_RE_DATA = re.compile(r'^\s*data\s+"([^"]+)"\s+"([^"]+)"', re.MULTILINE)
 _RE_MODULE = re.compile(r'^\s*module\s+"([^"]+)"\s*\{', re.MULTILINE)
+_RESOURCELESS_READONLY_IAM_RE = re.compile(
+    r"^(?:sts:getcalleridentity|"
+    r"(?:ec2|rds|ecs|eks|autoscaling|elasticloadbalancing|cloudfront|route53):describe[a-z0-9*]*|"
+    r"lambda:listfunctions|"
+    r"cloudwatch:(?:getmetricdata|listmetrics))$",
+    re.IGNORECASE,
+)
 _WILDCARD_IAM = re.compile(
     r'(?:"Resource"\s*:\s*(?:\[\s*)?"\*"|Resource\s*=\s*(?:\[\s*)?"\*"|resources\s*=\s*\[\s*"\*"\s*\])',
     re.IGNORECASE,
@@ -147,12 +155,21 @@ def _scan_single(
             parsed_resources.append((rtype, rname, None, body, sline))
 
     # ── TF001 & TF012: IAM wildcard Resource / Action (AST + jsonencode + heredoc) ──
+    ast_has_policy_docs = bool(
+        ast
+        and isinstance(ast.get("data"), list)
+        and any(
+            isinstance(e, dict) and any(str(k).strip('"') == "aws_iam_policy_document" for k in e) for e in ast["data"]
+        )
+    )
     for match in _WILDCARD_IAM.finditer(content):
         line = content[: match.start()].count("\n") + 1
         stmt_window = content[max(0, match.start() - 160) : min(len(content), match.end() + 160)]
         if _DENY_EFFECT.search(stmt_window):
             continue
         resource = _nearest_resource(content, match.start())
+        if ast_has_policy_docs and resource and resource.startswith("data.aws_iam_policy_document."):
+            continue
         _emit(
             ScanFinding(
                 rule_id="TF001",
@@ -174,6 +191,8 @@ def _scan_single(
         if _DENY_EFFECT.search(stmt_window):
             continue
         resource = _nearest_resource(content, match.start())
+        if ast_has_policy_docs and resource and resource.startswith("data.aws_iam_policy_document."):
+            continue
         _emit(
             ScanFinding(
                 rule_id="TF012",
@@ -189,7 +208,7 @@ def _scan_single(
             )
         )
 
-    # Also inspect HCL2 AST `data "aws_iam_policy_document"` blocks
+    # Also inspect HCL2 AST `data "aws_iam_policy_document"` blocks statement-by-statement
     if ast and isinstance(ast.get("data"), list):
         for entry in ast["data"]:
             if not isinstance(entry, dict):
@@ -200,15 +219,18 @@ def _scan_single(
                 for raw_dname, dattrs in named.items():
                     dname = str(raw_dname).strip('"')
                     addr = f"data.aws_iam_policy_document.{dname}"
+                    dline = _find_data_line(content, "aws_iam_policy_document", dname)
                     stmts = dattrs.get("statement", []) if isinstance(dattrs, dict) else []
                     if isinstance(stmts, dict):
                         stmts = [stmts]
                     for st in stmts if isinstance(stmts, list) else []:
                         if not isinstance(st, dict):
                             continue
-                        if str(st.get("effect", "Allow")).lower() == "deny":
+                        if str(st.get("effect", "Allow")).strip('"').lower() == "deny":
                             continue
-                        if _contains_star(st.get("resources")):
+                        if _contains_star(st.get("resources")) and not _is_resourceless_readonly_actions(
+                            st.get("actions")
+                        ):
                             _emit(
                                 ScanFinding(
                                     rule_id="TF001",
@@ -217,7 +239,7 @@ def _scan_single(
                                     title="IAM policy allows all resources (*)",
                                     message=f"{addr} grants access to '*' across all resources.",
                                     file=rel_path,
-                                    line=1,
+                                    line=dline,
                                     resource=addr,
                                     suggestion="Scope statement.resources to explicit ARNs",
                                     controls=["access_control", "least_privilege"],
@@ -232,7 +254,7 @@ def _scan_single(
                                     title="IAM policy allows all actions (*)",
                                     message=f"{addr} grants wildcard '*' actions.",
                                     file=rel_path,
-                                    line=1,
+                                    line=dline,
                                     resource=addr,
                                     suggestion="Specify explicit least-privilege IAM actions",
                                     controls=["access_control", "least_privilege"],
@@ -655,6 +677,20 @@ def _contains_star(val: Any) -> bool:
     return False
 
 
+def _is_resourceless_readonly_actions(val: Any) -> bool:
+    """Return True iff `val` is a non-empty list of AWS resource-less read-only inspection APIs."""
+    items = [val] if isinstance(val, str) else val if isinstance(val, list) else []
+    cleaned = [str(x).strip().strip('"').strip("'") for x in items if str(x).strip()]
+    if not cleaned:
+        return False
+    return all(bool(_RESOURCELESS_READONLY_IAM_RE.match(act)) for act in cleaned)
+
+
+def _find_data_line(content: str, dtype: str, dname: str) -> int:
+    m = re.search(rf'data\s+"{re.escape(dtype)}"\s+"{re.escape(dname)}"\s*\{{', content)
+    return content[: m.start()].count("\n") + 1 if m else 1
+
+
 def _is_mutable_module_git_source(src: str) -> bool:
     if not src:
         return False
@@ -713,11 +749,18 @@ def _int_attr(attrs: dict[str, Any] | None, body: str, name: str) -> int | None:
 
 def _nearest_resource(content: str, pos: int) -> str | None:
     before = content[:pos]
-    matches = list(_RE_RESOURCE.finditer(before))
-    if matches:
-        m = matches[-1]
-        return f"{m.group(1)}.{m.group(2)}"
-    return None
+    res_matches = list(_RE_RESOURCE.finditer(before))
+    data_matches = list(_RE_DATA.finditer(before))
+    best_pos = -1
+    best_addr: str | None = None
+    if res_matches and res_matches[-1].start() > best_pos:
+        m = res_matches[-1]
+        best_pos = m.start()
+        best_addr = f"{m.group(1)}.{m.group(2)}"
+    if data_matches and data_matches[-1].start() > best_pos:
+        m = data_matches[-1]
+        best_addr = f"data.{m.group(1)}.{m.group(2)}"
+    return best_addr
 
 
 def _extract_resource_blocks(content: str) -> list[tuple[str, str, str, int]]:

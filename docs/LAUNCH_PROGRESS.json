@@ -1,6 +1,8 @@
 {
   "project": "DriftGuard v1.0 World Launch",
   "started_at": "2026-12-05T12:50:00Z",
+  "completed_at": "2026-12-05T16:02:00Z",
+  "branch": "feat/v1-world-launch",
   "baseline": {
     "head_before_reconcile": "9346f64",
     "origin_main": "ab8da1e",
@@ -8,6 +10,19 @@
     "uncommitted_untracked_files": 14,
     "api_tests_before": 1098,
     "cli_tests_before": 34
+  },
+  "final_metrics": {
+    "scanner_rules": 40,
+    "api_unit_tests": 1115,
+    "eval_golden_cases": 36,
+    "eval_offline_assertions": 72,
+    "cli_and_mcp_tests": 41,
+    "web_ownership_test_suites": 9,
+    "i18n_locales": 6,
+    "i18n_keys_per_locale": 1344,
+    "nextjs_routes_built": 64,
+    "graphify_nodes": 25007,
+    "graphify_edges": 34729
   },
   "workstreams": [
     {
@@ -29,7 +44,7 @@
       "id": "ws1",
       "name": "Workstream 1: True AST Engine, Unified Core Scanner, Blast Radius & Autofix",
       "status": "verified",
-      "evidence": "1110 API pytest + 35 CLI pytest passed, SHA-256 byte parity verified, 40 rules (AWS/GCP/Azure/K8s/GHA/IAC-PI-001), blast-radius graph + autofix + ci-cli.yml verified",
+      "evidence": "1115 API pytest + 41 CLI pytest passed, SHA-256 byte parity verified, 40 rules (AWS/GCP/Azure/K8s/GHA/IAC-PI-001), blast-radius graph + autofix + ci-cli.yml verified",
       "milestones": {
         "unify_scanner_core_mit_license_and_ci_cli": "verified",
         "python_hcl2_ast_and_multicloud_rules": "verified",
@@ -41,7 +56,7 @@
       "id": "ws2",
       "name": "Workstream 2: Real Semantic Memory, Modern Gemini/Multi-LLM Router & Adversarial Defense",
       "status": "verified",
-      "evidence": "1114 API pytest + 72 offline/adversarial eval assertions across 36 golden cases passed, google-genai v3.7.0 locked, Voyage key bug fixed, offline semantic similarity >=0.75 verified",
+      "evidence": "1115 API pytest + 72 offline/adversarial eval assertions across 36 golden cases passed, google-genai v3.7.0 locked, Voyage key bug fixed, offline semantic similarity >=0.75 verified",
       "milestones": {
         "repair_embeddings_multi_provider_and_semantic_offline": "verified",
         "unify_llm_router_google_genai_and_grounding_verifier": "verified",
@@ -52,7 +67,7 @@
       "id": "ws3",
       "name": "Workstream 3: Agent-Native Runtime Safety (dg mcp + GitHub Action + .driftguard.yml)",
       "status": "verified",
-      "evidence": "40 CLI + MCP tests passed in 0.54s, uv build wheel + sdist verified, root composite action.yml validated",
+      "evidence": "41 CLI + MCP tests passed in 0.42s, uv build wheel + sdist verified, root composite action.yml validated",
       "milestones": {
         "dg_mcp_stdio_server": "verified",
         "root_github_action_yml": "verified",
@@ -73,11 +88,12 @@
     {
       "id": "ws5",
       "name": "Workstream 5: Zero-Key Self-Hosting & World-Launch Kit",
-      "status": "in_progress",
+      "status": "verified",
+      "evidence": "docker compose config --quiet exit 0 (keyless .env.example); dg scan ./infra ./apps --fail-on critical exit 0 (customer-iam least-privilege remediated); SECURITY.md, CHANGELOG.md, ISSUE_TEMPLATE, PR template, README.md, LAUNCH_KIT.md, graphify update . & all 6 gates passed",
       "milestones": {
-        "zero_key_docker_compose_verification": "in_progress",
-        "oss_governance_and_launch_kit": "in_progress",
-        "all_six_verification_gates": "pending"
+        "zero_key_docker_compose_verification": "verified",
+        "oss_governance_and_launch_kit": "verified",
+        "all_six_verification_gates": "verified"
       }
     }
   ]

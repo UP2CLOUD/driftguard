@@ -1,18 +1,15 @@
-## What
+## Summary
 
-<!-- one-line summary -->
+<!-- Concise summary of what changed -->
 
 ## Why
 
-<!-- WHY this change, not WHAT -->
+<!-- Architectural or user-facing motivation (not a line-by-line diff restatement) -->
 
-## How to test
+## Verification
 
-- [ ] ...
-
-## Checklist
-
-- [ ] Tests added / updated
-- [ ] Migration is forward-compatible
-- [ ] No secret in diff
-- [ ] Docs updated if needed
+- [ ] Unit / integration tests added or updated (`pytest` / `node --test`)
+- [ ] Scanner byte-parity preserved if `scanner/` changed (`apps/api/driftguard/services/scanner` == `apps/cli/driftguard_cli/scanner`)
+- [ ] 6-locale i18n parity verified if `apps/web/messages/` changed (`pnpm validate-i18n`)
+- [ ] Multi-tenant ownership & RBAC invariants preserved (`node --test apps/web/scripts/test-*.mjs`)
+- [ ] No secrets, tokens, or ungrounded LLM claims introduced

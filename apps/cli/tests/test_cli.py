@@ -269,6 +269,54 @@ class TestScanCommand:
         assert "force_destroy = false" in tf_file.read_text()
         assert json.loads(applied.output)["summary"]["total"] == 0
 
+    def test_scan_multiple_directories_and_direct_github_dir(self, tmp_path):
+        dir_a = tmp_path / "infra"
+        dir_b = tmp_path / "apps"
+        dir_a.mkdir()
+        dir_b.mkdir()
+        write_tf(dir_a, 'resource "aws_s3_bucket" "logs" {\n  force_destroy = true\n}\n')
+        write_k8s(
+            dir_b,
+            """
+            apiVersion: apps/v1
+            kind: Deployment
+            metadata:
+              name: web
+            spec:
+              template:
+                spec:
+                  containers:
+                    - name: web
+                      image: web:latest
+        """,
+        )
+        res = runner.invoke(app, ["scan", str(dir_a), str(dir_b), "-o", "json"])
+        assert res.exit_code == 0
+        payload = json.loads(res.output)
+        assert payload["tf_files"] == 1
+        assert payload["k8s_files"] == 1
+        rids = {f["rule_id"] for f in payload["findings"]}
+        assert {"TF003", "K8S006"}.issubset(rids)
+
+        write_gha(
+            tmp_path,
+            """
+            on: push
+            permissions:
+              contents: read
+            jobs:
+              ci:
+                runs-on: ubuntu-latest
+                steps:
+                  - uses: actions/checkout@main
+        """,
+        )
+        gha_res = runner.invoke(app, ["scan", str(tmp_path / ".github"), "-o", "json"])
+        assert gha_res.exit_code == 0
+        gha_payload = json.loads(gha_res.output)
+        assert gha_payload["gha_files"] == 1
+        assert gha_payload["k8s_files"] == 0
+
 
 # ── check command ─────────────────────────────────────────────────────────────
 

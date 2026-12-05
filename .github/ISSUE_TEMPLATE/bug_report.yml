@@ -1,0 +1,39 @@
+name: Bug Report / Scanner False Positive or Evasion
+description: Report a bug, scanner false positive/negative, MCP issue, or UI defect
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Component
+      options:
+        - Scanner Core (Terraform / OpenTofu / K8s / GitHub Actions / IAC-PI-001)
+        - CLI & MCP Server (dg / dg mcp)
+        - GitHub Action (action.yml)
+        - FastAPI Backend & AI Review Grounding
+        - Web Dashboard / Live Playground
+        - Self-Hosted Docker / Helm
+    validations:
+      required: true
+  - type: textarea
+    id: minimal_repro
+    attributes:
+      label: Minimal Reproducer (IaC snippet or command)
+      description: Paste a sanitized `.tf`, `.tofu`, `.yaml`, or `plan.json` snippet and exact `dg` / API command.
+      placeholder: |
+        dg scan ./repro -o json
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: What rule ID, risk score, or behavior did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version & OS
+      placeholder: "driftguard-cli 0.1.0, Python 3.12, macOS 15 / Ubuntu 24.04"

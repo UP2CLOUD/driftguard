@@ -50,10 +50,10 @@ def main(
 
 @app.command()
 def scan(
-    path: Annotated[
-        Path,
-        typer.Argument(help="Directory to scan. Defaults to current directory.", show_default=False),
-    ] = Path("."),
+    paths: Annotated[
+        list[Path] | None,
+        typer.Argument(help="Directory path(s) to scan. Defaults to current directory.", show_default=False),
+    ] = None,
     output: Annotated[OutputFormat, typer.Option("-o", "--output", help="Output format.")] = OutputFormat.TABLE,
     verbose: Annotated[bool, typer.Option("-v", "--verbose", help="Show fix suggestions and file locations.")] = False,
     min_severity: Annotated[
@@ -75,30 +75,69 @@ def scan(
         ),
     ] = False,
 ) -> None:
-    """Scan a directory for Terraform/OpenTofu, Kubernetes, GitHub Actions, and IaC prompt-injection issues."""
+    """Scan one or more directories for Terraform/OpenTofu, Kubernetes, GitHub Actions, and prompt-injection issues."""
     from driftguard_cli.output import console as out_console
     from driftguard_cli.output import json_fmt, sarif
     from driftguard_cli.scanner.autofix import apply_autofixes_to_directory
-    from driftguard_cli.scanner.engine import scan_directory
+    from driftguard_cli.scanner.blast_radius import BlastRadiusSummary
+    from driftguard_cli.scanner.engine import ScanResult, scan_directory
     from driftguard_cli.scanner.policy_config import evaluate_policy_gate, load_policy_config
 
-    if not path.exists():
-        err_console.print(f"[red]Error:[/red] path does not exist: {path}")
-        raise typer.Exit(code=2)
+    target_paths = paths if paths else [Path(".")]
+    for p in target_paths:
+        if not p.exists():
+            err_console.print(f"[red]Error:[/red] path does not exist: {p}")
+            raise typer.Exit(code=2)
+        if not p.is_dir():
+            err_console.print(f"[red]Error:[/red] path is not a directory: {p}")
+            raise typer.Exit(code=2)
 
-    if not path.is_dir():
-        err_console.print(f"[red]Error:[/red] path is not a directory: {path}")
-        raise typer.Exit(code=2)
+    primary_path = target_paths[0]
+    policy_cfg = load_policy_config(primary_path)
 
-    policy_cfg = load_policy_config(path)
-    result = asyncio.run(scan_directory(path, policy_config=policy_cfg))
+    async def _scan_all() -> tuple[ScanResult, list[dict[str, object]]]:
+        combined = ScanResult(directory=", ".join(str(p) for p in target_paths))
+        actions: list[dict[str, object]] = []
+        merged_nodes: list[dict] = []
+        merged_edges: list[dict[str, str]] = []
+        merged_roots: list[str] = []
+        affected_deps = 0
+        max_br_score = 0
 
-    autofix_actions: list[dict[str, object]] = []
-    if fix:
-        autofix_actions = apply_autofixes_to_directory(path, result.findings, dry_run=dry_run)
-        if not dry_run and autofix_actions:
-            # Re-scan after writing fixes so output reflects remaining findings
-            result = asyncio.run(scan_directory(path, policy_config=policy_cfg))
+        for p in target_paths:
+            cfg = load_policy_config(p) if load_policy_config(p).is_active else policy_cfg
+            sub = await scan_directory(p, policy_config=cfg)
+            if fix:
+                acts = apply_autofixes_to_directory(p, sub.findings, dry_run=dry_run)
+                actions.extend(acts)
+                if not dry_run and acts:
+                    sub = await scan_directory(p, policy_config=cfg)
+            combined.findings.extend(sub.findings)
+            combined.files_scanned += sub.files_scanned
+            combined.tf_files += sub.tf_files
+            combined.k8s_files += sub.k8s_files
+            combined.gha_files += sub.gha_files
+            combined.errors.extend(sub.errors)
+            combined.policy_config_applied = combined.policy_config_applied or sub.policy_config_applied
+            merged_nodes.extend(sub.blast_radius.nodes)
+            merged_edges.extend(sub.blast_radius.edges)
+            for r in sub.blast_radius.high_impact_roots:
+                if r not in merged_roots:
+                    merged_roots.append(r)
+            affected_deps += sub.blast_radius.affected_dependents
+            max_br_score = max(max_br_score, sub.blast_radius.blast_radius_score)
+
+        combined.blast_radius = BlastRadiusSummary(
+            nodes=merged_nodes,
+            edges=merged_edges,
+            high_impact_roots=merged_roots,
+            affected_dependents=affected_deps,
+            blast_radius_score=max_br_score,
+        )
+        return combined, actions
+
+    result, autofix_actions = asyncio.run(_scan_all())
+    path_label = ", ".join(str(p) for p in target_paths)
 
     sev_order = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
     min_sev_val = sev_order.get(min_severity.lower(), 0)
@@ -122,7 +161,7 @@ def scan(
                 if dry_run:
                     for patch in item.get("patches", []):  # type: ignore[attr-defined]
                         console.print(f"[dim]{patch}[/dim]")
-        out_console.print_scan_result(result, str(path), verbose=verbose)
+        out_console.print_scan_result(result, path_label, verbose=verbose)
 
     effective_fail_on = fail_on or policy_cfg.fail_on
     if effective_fail_on:

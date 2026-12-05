@@ -34,30 +34,39 @@ data "aws_iam_policy_document" "trust" {
   }
 }
 
-data "aws_iam_policy_document" "permissions" {
-  statement {
-    effect    = "Allow"
-    actions   = ["sts:GetCallerIdentity"]
-    resources = ["*"]
-  }
+data "aws_caller_identity" "current" {}
 
-  # Read-only access for plan + drift detection
+data "aws_iam_policy_document" "permissions" {
+  # AWS resource-less metadata inspection APIs (do not support ARN-level scoping)
   statement {
     effect = "Allow"
     actions = [
+      "sts:GetCallerIdentity",
       "ec2:Describe*",
-      "s3:GetObject",
-      "s3:ListBucket",
-      "rds:Describe*",
-      "iam:GetRole",
-      "iam:ListRolePolicies",
-      "ecs:Describe*",
-      "eks:Describe*",
-      "lambda:GetFunction",
       "lambda:ListFunctions",
       "cloudwatch:GetMetricData",
     ]
     resources = ["*"]
+  }
+
+  # Account-scoped read-only access for IAM, RDS, ECS, EKS, and Lambda metadata
+  statement {
+    effect = "Allow"
+    actions = [
+      "iam:GetRole",
+      "iam:ListRolePolicies",
+      "rds:Describe*",
+      "ecs:Describe*",
+      "eks:Describe*",
+      "lambda:GetFunction",
+    ]
+    resources = [
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/*",
+      "arn:aws:rds:*:${data.aws_caller_identity.current.account_id}:*",
+      "arn:aws:ecs:*:${data.aws_caller_identity.current.account_id}:*",
+      "arn:aws:eks:*:${data.aws_caller_identity.current.account_id}:cluster/*",
+      "arn:aws:lambda:*:${data.aws_caller_identity.current.account_id}:function:*",
+    ]
   }
 
   dynamic "statement" {

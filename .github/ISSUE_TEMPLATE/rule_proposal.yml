@@ -1,0 +1,48 @@
+name: Propose a Security or Compliance Rule
+description: Propose a new deterministic AST/static rule for Terraform, OpenTofu, Kubernetes, GitHub Actions, or AI agent safety
+title: "[Rule]: "
+labels: ["enhancement", "scanner-rule"]
+body:
+  - type: dropdown
+    id: ecosystem
+    attributes:
+      label: Target Ecosystem
+      options:
+        - Terraform / OpenTofu (AWS)
+        - Terraform / OpenTofu (GCP)
+        - Terraform / OpenTofu (Azure)
+        - Kubernetes Manifests / Helm
+        - GitHub Actions Workflows
+        - Adversarial Prompt-Injection / Agent Guardrail
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Proposed Severity
+      options:
+        - critical
+        - high
+        - medium
+        - low
+    validations:
+      required: true
+  - type: textarea
+    id: vulnerable_example
+    attributes:
+      label: Vulnerable IaC Pattern (Should Trigger)
+      render: hcl
+    validations:
+      required: true
+  - type: textarea
+    id: secure_example
+    attributes:
+      label: Secure IaC Pattern & Optional Deterministic Autofix
+      render: hcl
+    validations:
+      required: true
+  - type: input
+    id: compliance
+    attributes:
+      label: Regulatory Mapping (Optional)
+      placeholder: "DORA Art.9, NIS2 Art.21(2)(e), ISO 27001 A.8.20"

@@ -161,12 +161,14 @@ async def scan_directory(root: Path, *, policy_config: PolicyConfig | None = Non
 
     tf_files: list[Path] = []
     k8s_files: list[Path] = []
+    gha_files: list[Path] = []
 
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in _IGNORED_DIRS]
         dp = Path(dirpath)
-        rel_parts = dp.relative_to(root).parts
-        is_gha = rel_parts[:2] == (".github", "workflows")
+        resolved_parts = dp.resolve().parts
+        is_gha = resolved_parts[-2:] == (".github", "workflows")
+        in_github_meta = ".github" in resolved_parts
         for fname in filenames:
             full = dp / fname
             rel_str = str(full.relative_to(root))
@@ -174,17 +176,11 @@ async def scan_directory(root: Path, *, policy_config: PolicyConfig | None = Non
                 continue
             if fname.endswith((".tf", ".tofu")):
                 tf_files.append(full)
-            elif (
-                fname.endswith((".yaml", ".yml"))
-                and not is_gha
-                and ".github" not in rel_parts
-                and fname not in (".driftguard.yml", ".driftguard.yaml")
-            ):
-                k8s_files.append(full)
-
-    gha_dir = root / ".github" / "workflows"
-    raw_gha = list(gha_dir.glob("*.yml")) + list(gha_dir.glob("*.yaml")) if gha_dir.exists() else []
-    gha_files = [f for f in raw_gha if not cfg.should_ignore_path(str(f.relative_to(root)))]
+            elif fname.endswith((".yaml", ".yml")):
+                if is_gha:
+                    gha_files.append(full)
+                elif not in_github_meta and fname not in (".driftguard.yml", ".driftguard.yaml"):
+                    k8s_files.append(full)
 
     result.tf_files = len(tf_files)
     result.k8s_files = len(k8s_files)
