@@ -51,19 +51,20 @@
     {
       "id": "ws3",
       "name": "Workstream 3: Agent-Native Runtime Safety (dg mcp + GitHub Action + .driftguard.yml)",
-      "status": "in_progress",
+      "status": "verified",
+      "evidence": "40 CLI + MCP tests passed in 0.54s, uv build wheel + sdist verified, root composite action.yml validated",
       "milestones": {
-        "dg_mcp_stdio_server": "in_progress",
-        "root_github_action_yml": "in_progress",
+        "dg_mcp_stdio_server": "verified",
+        "root_github_action_yml": "verified",
         "driftguard_yml_policy_as_code": "verified"
       }
     },
     {
       "id": "ws4",
       "name": "Workstream 4: Zero-Noise Terminal UX Polish, Live Playground & Docs Completeness",
-      "status": "pending",
+      "status": "in_progress",
       "milestones": {
-        "fix_impeccable_critique_a11y_and_ux": "pending",
+        "fix_impeccable_critique_a11y_and_ux": "in_progress",
         "zero_login_interactive_playground": "pending",
         "marketing_footer_and_missing_docs_routes": "pending"
       }
