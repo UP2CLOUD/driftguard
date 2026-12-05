@@ -22,7 +22,16 @@ export async function MarketingFooter() {
             UP2CLOUD
           </a>
         </div>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4">
+          <Link href="/playground" className="transition hover:text-fg-muted">
+            {t("common.playground")}
+          </Link>
+          <Link href="/docs/mcp" className="transition hover:text-fg-muted">
+            MCP
+          </Link>
+          <Link href="/docs/rules" className="transition hover:text-fg-muted">
+            Rules
+          </Link>
           <a href="https://github.com/UP2CLOUD/driftguard" className="transition hover:text-fg-muted">
             GitHub
           </a>

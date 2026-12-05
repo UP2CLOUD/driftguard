@@ -225,7 +225,8 @@
     "disabled": "Disabled",
     "skipToMainContent": "Skip to main content",
     "dismissChecklist": "Dismiss checklist",
-    "viewPrOnGitHub": "View PR on GitHub"
+    "viewPrOnGitHub": "View PR on GitHub",
+    "playground": "Playground"
   },
   "footer": {
     "privacy": "Privacy",
@@ -1108,7 +1109,13 @@
       "eyebrow": "Docs · API",
       "title": "Rate limits",
       "subtitle": "Per-org and per-API-key quotas — understand limits, handle 429s, and request increases."
-    }
+    },
+    "item_cli_title": "CLI & GitHub Action",
+    "item_cli_desc": "Offline HCL2 AST scanner, --fix autofix, and 1-line CI gate.",
+    "item_mcp_title": "Agent MCP Server (dg mcp)",
+    "item_mcp_desc": "Pre-PR runtime guardrails for Antigravity, Cursor, and Claude Code.",
+    "item_rules_title": "40 Security Rules Reference",
+    "item_rules_desc": "AWS, GCP, Azure, OpenTofu, K8s, Actions & AI prompt-injection rules."
   },
   "status": {
     "eyebrow": "System status",

@@ -1078,7 +1078,13 @@
       "eyebrow": "المستندات · API",
       "title": "حدود المعدل",
       "subtitle": "حصص لكل مؤسسة ولكل مفتاح API — فهم الحدود والتعامل مع أخطاء 429 وطلب الزيادة."
-    }
+    },
+    "item_cli_title": "أداة CLI و GitHub Action",
+    "item_cli_desc": "ماسح HCL2 AST دون اتصال، وإصلاح تلقائي --fix وبوابة CI بسطر واحد.",
+    "item_mcp_title": "خادم MCP للوكلاء (dg mcp)",
+    "item_mcp_desc": "ضوابط أمان قبل فتح PR لـ Antigravity و Cursor و Claude Code.",
+    "item_rules_title": "مرجع قواعد الأمان الـ 40",
+    "item_rules_desc": "قواعد AWS و GCP و Azure و OpenTofu و K8s و Actions وحقن الأوامر."
   },
   "status": {
     "eyebrow": "حالة النظام",
@@ -1370,7 +1376,8 @@
     "disabled": "معطَّل",
     "skipToMainContent": "انتقل إلى المحتوى الرئيسي",
     "dismissChecklist": "إغلاق قائمة التحقق",
-    "viewPrOnGitHub": "عرض طلب السحب على GitHub"
+    "viewPrOnGitHub": "عرض طلب السحب على GitHub",
+    "playground": "ساحة التجربة"
   },
   "findings": {
     "critical": "حرج",

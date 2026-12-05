@@ -108,10 +108,10 @@ export async function StatsStripSection({
         {cells.map(({ label, value, color, hint, href, progress }) => {
           const inner = (
             <>
-              <div className="font-sans font-medium text-[10px] uppercase tracking-widest text-[color:var(--dg-fg-subtle)] mb-1">{label}</div>
+              <div className="font-mono text-[11px] uppercase tracking-wider text-[color:var(--dg-fg-subtle)] mb-1">{label}</div>
               <div className={`font-mono text-xl font-bold tabular-nums ${color || "text-[color:var(--dg-fg)]"}`}>{value}</div>
               {hint && (
-                <div className="font-sans font-medium text-[10px] text-[color:var(--dg-fg-subtle)] mt-0.5 truncate">{hint}</div>
+                <div className="font-sans text-[11px] text-[color:var(--dg-fg-subtle)] mt-0.5 truncate">{hint}</div>
               )}
               {progress != null && (
                 <div className="mt-2 h-0.5 rounded-full bg-[color:var(--dg-border)] overflow-hidden">

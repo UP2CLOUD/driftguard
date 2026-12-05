@@ -25,9 +25,13 @@ interface Route {
 
 const ROUTES: Route[] = [
   { path: "/",                  freq: "daily",   priority: 1.0 },
+  { path: "/playground",        freq: "weekly",  priority: 0.9 },
   { path: "/pricing",           freq: "monthly", priority: 0.9 },
   { path: "/docs",              freq: "weekly",  priority: 0.8 },
   { path: "/docs/install",      freq: "weekly",  priority: 0.8 },
+  { path: "/docs/cli",          freq: "weekly",  priority: 0.8 },
+  { path: "/docs/mcp",          freq: "weekly",  priority: 0.8 },
+  { path: "/docs/rules",        freq: "weekly",  priority: 0.8 },
   { path: "/docs/first-review", freq: "weekly",  priority: 0.8 },
   { path: "/docs/api",          freq: "weekly",  priority: 0.7 },
   { path: "/docs/memory",       freq: "weekly",  priority: 0.7 },

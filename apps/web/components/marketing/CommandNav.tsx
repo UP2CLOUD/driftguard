@@ -44,10 +44,10 @@ export function CommandNav() {
         </Link>
       </div>
 
-      <div className="hidden md:flex items-center gap-8 font-mono text-[10px] uppercase tracking-[0.15em] text-[color:var(--dg-fg-subtle)]">
-        <Link href="/#demo" className="hover:text-white transition-colors relative group">
+      <div className="hidden md:flex items-center gap-7 font-mono text-[10px] uppercase tracking-[0.15em] text-[color:var(--dg-fg-subtle)]">
+        <Link href="/playground" className="text-[color:var(--dg-electric-bright)] hover:text-white transition-colors relative group">
           <span className="absolute -inset-x-2 -inset-y-1 bg-[color:var(--dg-surface)] opacity-0 group-hover:opacity-100 rounded transition-opacity" />
-          <span className="relative">How it works</span>
+          <span className="relative">Playground</span>
         </Link>
         <Link href="/#architecture" className="hover:text-white transition-colors relative group">
           <span className="absolute -inset-x-2 -inset-y-1 bg-[color:var(--dg-surface)] opacity-0 group-hover:opacity-100 rounded transition-opacity" />

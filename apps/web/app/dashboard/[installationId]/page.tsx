@@ -68,7 +68,7 @@ export default async function DashboardPage({
               <RecentAnalysesSection installationId={installationId} t={t} locale={preferences.locale} demoOverview={demoOverview} />
             </Suspense>
             <Suspense fallback={null}>
-              <IncidentsSection installationId={installationId} t={t} locale={preferences.locale} />
+              <IncidentsSection installationId={installationId} t={t} locale={preferences.locale} demoOverview={demoOverview} />
             </Suspense>
           </div>
 

@@ -133,19 +133,24 @@ export async function RecentAnalysesSection({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {a.policy_verdict && a.policy_verdict !== "pass" && (
-                    <span className={`font-sans font-medium text-[9px] uppercase tracking-widest rounded px-1 py-0.5 ${
+                    <span className={`font-mono text-[10px] uppercase tracking-wider rounded px-1.5 py-0.5 ${
                       a.policy_verdict === "block" ? "text-blocked bg-blocked/10" : "text-warned bg-warned/10"
                     }`}>
                       {a.policy_verdict}
                     </span>
                   )}
-                  <span className={`font-mono text-[13px] font-bold tabular-nums ${
-                    (a.risk_score ?? 0) >= 70 ? "text-blocked" :
-                    (a.risk_score ?? 0) >= 40 ? "text-warned" : "text-allowed"
-                  }`}>
+                  <span
+                    aria-label={`Risk score ${a.risk_score ?? 0} of 100`}
+                    className={`font-mono text-[13px] font-bold tabular-nums ${
+                      (a.risk_score ?? 0) >= 70 ? "text-blocked" :
+                      (a.risk_score ?? 0) >= 40 ? "text-warned" : "text-allowed"
+                    }`}
+                  >
                     {a.risk_score ?? "—"}
+                    {a.risk_score != null && (
+                      <span className="ml-1 text-[10px] font-normal text-[color:var(--dg-fg-subtle)]">/100</span>
+                    )}
                   </span>
-                  <span className="font-sans font-medium text-[10px] text-[color:var(--dg-fg-subtle)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition" aria-hidden="true">→</span>
                 </div>
               </Link>
             ))}

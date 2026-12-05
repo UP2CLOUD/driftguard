@@ -145,22 +145,29 @@ export function PolicyCard({ policy, installationId }: { policy: any; installati
                 <code className="flex-1 font-mono text-[11px] text-[color:var(--dg-electric-bright)] bg-[color:var(--dg-canvas)] border border-[color:var(--dg-border)] rounded px-2 py-1">
                   {k} = {v}
                 </code>
-                <button type="button" onClick={() => removeCondition(k)} className="font-sans font-medium text-[10px] text-blocked">×</button>
+                <button type="button" onClick={() => removeCondition(k)} aria-label={`Remove condition ${k}`} className="font-sans font-medium text-[12px] px-1 text-blocked">×</button>
               </div>
             ))}
             <div className="flex gap-2">
-              <input value={condKey} onChange={(e) => setCondKey(e.target.value)} placeholder="key"
+              <input value={condKey} onChange={(e) => setCondKey(e.target.value)} list="dg-policy-cond-keys" placeholder="event_type | resource_pattern | rule_id" aria-label="Condition key"
                 className="flex-1 rounded border border-[color:var(--dg-border)] bg-[color:var(--dg-canvas)] px-2 py-1.5 font-mono text-[11px] text-[color:var(--dg-fg)] focus:border-[color:var(--dg-electric)] focus:outline-none" />
-              <input value={condVal} onChange={(e) => setCondVal(e.target.value)} placeholder="value"
+              <datalist id="dg-policy-cond-keys">
+                <option value="event_type" />
+                <option value="resource_pattern" />
+                <option value="message_contains" />
+                <option value="rule_id" />
+                <option value="severity" />
+              </datalist>
+              <input value={condVal} onChange={(e) => setCondVal(e.target.value)} placeholder="aws_db_instance.*" aria-label="Condition value"
                 className="flex-1 rounded border border-[color:var(--dg-border)] bg-[color:var(--dg-canvas)] px-2 py-1.5 font-mono text-[11px] text-[color:var(--dg-fg)] focus:border-[color:var(--dg-electric)] focus:outline-none" />
-              <button type="button" onClick={addCondition}
+              <button type="button" onClick={addCondition} aria-label="Add condition"
                 className="rounded border border-[color:var(--dg-border)] px-3 font-mono text-[11px] text-[color:var(--dg-fg-muted)] hover:text-[color:var(--dg-fg)] transition">+</button>
             </div>
           </div>
           {error && <p role="alert" className="font-mono text-[11px] text-blocked">✗ {error}</p>}
           <button
             onClick={saveEdit}
-            disabled={loading === "save"}
+            disabled={loading === "save" || !form.name.trim()}
             className="w-full rounded bg-[color:var(--dg-electric)] py-2 font-sans font-semibold text-[11px] uppercase tracking-wide text-white hover:brightness-110 disabled:opacity-40 transition"
           >
             {loading === "save" ? t("policies.saving") : t("policies.saveChanges")}
@@ -207,8 +214,8 @@ export function PolicyCard({ policy, installationId }: { policy: any; installati
         {error && <p role="alert" className="font-mono text-[11px] text-blocked mt-1">✗ {error}</p>}
       </div>
 
-      {/* Actions */}
-      <div className="shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition">
+      {/* Actions — always keyboard & touch visible, full contrast on hover/focus */}
+      <div className="shrink-0 flex items-center gap-1.5 opacity-85 group-hover:opacity-100 group-focus-within:opacity-100 transition">
         {/* Toggle enable/disable */}
         <button
           onClick={toggleEnabled}
@@ -239,7 +246,8 @@ export function PolicyCard({ policy, installationId }: { policy: any; installati
             </button>
             <button
               onClick={() => setConfirmDelete(false)}
-              className="font-sans font-medium text-[10px] text-[color:var(--dg-fg-subtle)] hover:text-[color:var(--dg-fg)] transition"
+              aria-label={t("common.cancel") ?? "Cancel delete"}
+              className="px-1.5 py-1 font-sans font-medium text-[11px] text-[color:var(--dg-fg-subtle)] hover:text-[color:var(--dg-fg)] transition"
             >
               ✕
             </button>

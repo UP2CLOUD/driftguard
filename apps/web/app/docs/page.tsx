@@ -28,6 +28,8 @@ function getSections(t: (key: string) => string) {
       label: t("docs.getStarted"),
       items: [
         { title: t("docs.item_install_title"),      h: "/docs/install",      desc: t("docs.item_install_desc") },
+        { title: t("docs.item_cli_title"),          h: "/docs/cli",          desc: t("docs.item_cli_desc") },
+        { title: t("docs.item_mcp_title"),          h: "/docs/mcp",          desc: t("docs.item_mcp_desc") },
         { title: t("docs.item_firstReview_title"),  h: "/docs/first-review", desc: t("docs.item_firstReview_desc") },
         { title: t("docs.item_policies_title"),     h: "/docs/policies",     desc: t("docs.item_policies_desc") },
       ],
@@ -35,6 +37,7 @@ function getSections(t: (key: string) => string) {
     {
       label: t("docs.coreConc"),
       items: [
+        { title: t("docs.item_rules_title"),   h: "/docs/rules",    desc: t("docs.item_rules_desc") },
         { title: t("docs.memory.label"),       h: "/docs/memory",   desc: t("docs.item_memory_desc") },
         { title: t("docs.drift.label"),        h: "/docs/drift",    desc: t("docs.item_drift_desc") },
         { title: t("docs.cost.label"),         h: "/docs/cost",     desc: t("docs.item_cost_desc") },

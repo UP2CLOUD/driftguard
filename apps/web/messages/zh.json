@@ -1078,7 +1078,13 @@
       "eyebrow": "文档 · API",
       "title": "速率限制",
       "subtitle": "按组织和 API 密钥的配额 — 了解限制、处理 429 错误并申请提高配额。"
-    }
+    },
+    "item_cli_title": "CLI 与 GitHub Action",
+    "item_cli_desc": "离线 HCL2 AST 扫描器、--fix 自动修复与单行 CI 门禁。",
+    "item_mcp_title": "智能体 MCP 服务器 (dg mcp)",
+    "item_mcp_desc": "适用于 Antigravity、Cursor 与 Claude Code 的 PR 前安全护栏。",
+    "item_rules_title": "40 条安全规则参考",
+    "item_rules_desc": "覆盖 AWS、GCP、Azure、OpenTofu、K8s、Actions 与提示注入防御。"
   },
   "status": {
     "eyebrow": "系统状态",
@@ -1370,7 +1376,8 @@
     "disabled": "已禁用",
     "skipToMainContent": "跳至主内容",
     "dismissChecklist": "关闭清单",
-    "viewPrOnGitHub": "在 GitHub 上查看 PR"
+    "viewPrOnGitHub": "在 GitHub 上查看 PR",
+    "playground": "在线沙盒"
   },
   "findings": {
     "critical": "严重",

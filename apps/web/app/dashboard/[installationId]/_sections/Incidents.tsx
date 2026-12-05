@@ -22,18 +22,33 @@ export async function IncidentsSection({
   installationId,
   t,
   locale,
+  demoOverview,
 }: {
   installationId: string;
   t: T;
   locale: string;
+  demoOverview?: any;
 }) {
-  const [incidents, overview] = await Promise.all([
-    getIncidents(installationId),
-    getOverview(installationId),
+  const [rawIncidents, overview] = await Promise.all([
+    demoOverview ? Promise.resolve(demoOverview.incidents ?? []) : getIncidents(installationId),
+    demoOverview ? Promise.resolve(demoOverview) : getOverview(installationId),
   ]);
+  const incidents = rawIncidents ?? [];
   const openInc = overview?.open_incidents ?? 0;
 
-  if (!incidents || incidents.length === 0) return null;
+  if (incidents.length === 0) {
+    return (
+      <div className="rounded-md border border-[color:var(--dg-border)] bg-[color:var(--dg-surface)] px-4 py-3.5 flex items-center justify-between">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[color:var(--dg-fg-subtle)]">
+          {t("dashboard.driftIncidents") ?? "Drift incidents"}
+        </span>
+        <span className="inline-flex items-center gap-2 font-mono text-[11px] text-allowed">
+          <span className="h-1.5 w-1.5 rounded-full bg-allowed" aria-hidden="true" />
+          {t("dashboard.statsHintNoneActive") ?? "None active"}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-md border border-[color:var(--dg-border)] overflow-hidden">

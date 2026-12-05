@@ -1078,7 +1078,13 @@
       "eyebrow": "Docs · API",
       "title": "Límites de velocidad",
       "subtitle": "Cuotas por organización y por clave de API — entiende los límites, gestiona errores 429 y solicita aumentos."
-    }
+    },
+    "item_cli_title": "CLI y GitHub Action",
+    "item_cli_desc": "Escáner AST HCL2 offline, autofix --fix y gate de CI en 1 línea.",
+    "item_mcp_title": "Servidor MCP para Agentes (dg mcp)",
+    "item_mcp_desc": "Guardrails pre-PR para Antigravity, Cursor y Claude Code.",
+    "item_rules_title": "Referencia de 40 Reglas",
+    "item_rules_desc": "Reglas para AWS, GCP, Azure, OpenTofu, K8s, Actions e inyección de prompts."
   },
   "status": {
     "eyebrow": "Estado del sistema",
@@ -1370,7 +1376,8 @@
     "disabled": "Deshabilitado",
     "skipToMainContent": "Saltar al contenido principal",
     "dismissChecklist": "Descartar lista de verificación",
-    "viewPrOnGitHub": "Ver PR en GitHub"
+    "viewPrOnGitHub": "Ver PR en GitHub",
+    "playground": "Playground"
   },
   "findings": {
     "critical": "Crítico",

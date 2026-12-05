@@ -1078,7 +1078,13 @@
       "eyebrow": "डॉक्स · API",
       "title": "दर सीमाएं",
       "subtitle": "प्रति-org और प्रति-API-key कोटा — सीमाएं समझें, 429 त्रुटियां संभालें, और वृद्धि का अनुरोध करें।"
-    }
+    },
+    "item_cli_title": "CLI और GitHub Action",
+    "item_cli_desc": "ऑफ़लाइन HCL2 AST स्कैनर, --fix ऑटोफ़िक्स और 1-लाइन CI गेट।",
+    "item_mcp_title": "एजेंट MCP सर्वर (dg mcp)",
+    "item_mcp_desc": "Antigravity, Cursor और Claude Code के लिए प्री-PR सुरक्षा गार्डरेल।",
+    "item_rules_title": "40 सुरक्षा नियम संदर्भ",
+    "item_rules_desc": "AWS, GCP, Azure, OpenTofu, K8s, Actions और प्रॉम्प्ट-इंजेक्शन नियम।"
   },
   "status": {
     "eyebrow": "सिस्टम स्थिति",
@@ -1370,7 +1376,8 @@
     "disabled": "अक्षम",
     "skipToMainContent": "मुख्य सामग्री पर जाएं",
     "dismissChecklist": "चेकलिस्ट बंद करें",
-    "viewPrOnGitHub": "GitHub पर PR देखें"
+    "viewPrOnGitHub": "GitHub पर PR देखें",
+    "playground": "प्लेग्राउंड"
   },
   "findings": {
     "critical": "गंभीर",

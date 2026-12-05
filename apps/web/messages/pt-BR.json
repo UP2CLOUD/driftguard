@@ -35,7 +35,8 @@
     "disabled": "Desabilitado",
     "skipToMainContent": "Ir para o conteúdo principal",
     "dismissChecklist": "Fechar lista de verificação",
-    "viewPrOnGitHub": "Ver PR no GitHub"
+    "viewPrOnGitHub": "Ver PR no GitHub",
+    "playground": "Playground"
   },
   "nav": {
     "features": "Recursos",
@@ -1108,7 +1109,13 @@
       "eyebrow": "Docs · API",
       "title": "Limites de taxa",
       "subtitle": "Cotas por organização e por chave de API — entenda os limites, trate erros 429 e solicite aumentos."
-    }
+    },
+    "item_cli_title": "CLI e GitHub Action",
+    "item_cli_desc": "Scanner AST HCL2 offline, autofix --fix e gate de CI em 1 linha.",
+    "item_mcp_title": "Servidor MCP para Agentes (dg mcp)",
+    "item_mcp_desc": "Guardrails pré-PR para Antigravity, Cursor e Claude Code.",
+    "item_rules_title": "Referência de 40 Regras",
+    "item_rules_desc": "Regras para AWS, GCP, Azure, OpenTofu, K8s, Actions e prompt injection."
   },
   "status": {
     "eyebrow": "Estado do sistema",

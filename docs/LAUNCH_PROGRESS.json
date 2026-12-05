@@ -62,20 +62,21 @@
     {
       "id": "ws4",
       "name": "Workstream 4: Zero-Noise Terminal UX Polish, Live Playground & Docs Completeness",
-      "status": "in_progress",
+      "status": "verified",
+      "evidence": "1344 i18n keys x 6 locales (0 warnings), tsc 0 errors, eslint 0 warnings, Next.js 15 build 64/64 pages succeeded",
       "milestones": {
-        "fix_impeccable_critique_a11y_and_ux": "in_progress",
-        "zero_login_interactive_playground": "pending",
-        "marketing_footer_and_missing_docs_routes": "pending"
+        "fix_impeccable_critique_a11y_and_ux": "verified",
+        "zero_login_interactive_playground": "verified",
+        "marketing_footer_and_missing_docs_routes": "verified"
       }
     },
     {
       "id": "ws5",
       "name": "Workstream 5: Zero-Key Self-Hosting & World-Launch Kit",
-      "status": "pending",
+      "status": "in_progress",
       "milestones": {
-        "zero_key_docker_compose_verification": "pending",
-        "oss_governance_and_launch_kit": "pending",
+        "zero_key_docker_compose_verification": "in_progress",
+        "oss_governance_and_launch_kit": "in_progress",
         "all_six_verification_gates": "pending"
       }
     }
