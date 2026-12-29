@@ -31,6 +31,20 @@ Free allowances this relies on (per billing account, monthly):
 
 Free tier still requires a billing account linked to the project. Usage beyond it is billed — set a budget alert (step F1).
 
+### Scripted path (F1–F7)
+
+From [Google Cloud Shell](https://shell.cloud.google.com) (gcloud, terraform and gh preinstalled), with a Neon
+project created (F3) and a GitHub App private key uploaded to `~`:
+
+```bash
+git clone https://github.com/UP2CLOUD/driftguard && cd driftguard
+./scripts/deploy_free.sh <PROJECT_ID> ~/<app-key>.pem
+```
+
+It also registers the App's existing installations in the new database: without that, PRs from
+installations created before the database existed are dropped (`analysis_no_org`) and get no check.
+Only the Vercel variables are left to set by hand. The manual steps are below.
+
 ### F1. Project + budget guard
 
 ```bash
@@ -227,7 +241,7 @@ secret driftguard-redis-url      "rediss://default:...@...upstash.io:6379"
 secret driftguard-secret-key     "$(openssl rand -base64 32)"
 
 # GitHub App (from apps/api/.env.local)
-secret driftguard-gh-app-id       "3758793"
+secret driftguard-gh-app-id       "3956536"  # App pinned in main's required check
 secret driftguard-gh-webhook-secret "<YOUR_GITHUB_APP_WEBHOOK_SECRET>"
 # Generate with: openssl rand -hex 32 — and never paste the real value
 # into this file. One was committed here once and is still in git
